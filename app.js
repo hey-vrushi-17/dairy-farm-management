@@ -486,21 +486,26 @@ async function renderHealthPage(container, q = '', flash = null) {
   }
 }
 
-async function renderFeedPage(container, q = '', flash = null) {
-  const data = await fetchProtected(`/api/feed?q=${encodeURIComponent(q)}`);
+async function renderFeedPage(container, filters = { q: '', from: '', to: '' }, flash = null) {
+  const params = new URLSearchParams(filters);
+  const data = await fetchProtected(`/api/feed?${params.toString()}`);
   container.innerHTML = `
     ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
+    <div class="stats-grid"><div class="card"><div class="muted small">Filtered Feed Total</div><div class="stat-value">${data.totalQuantity}</div></div></div>
     <div class="toolbar">
-      <input id="feed-q" type="search" value="${q}" placeholder="Search animal/group or feed type..." />
+      <input id="feed-q" type="search" value="${filters.q}" placeholder="Search animal/group or feed type..." />
+      <input id="feed-from" type="date" value="${filters.from}" />
+      <input id="feed-to" type="date" value="${filters.to}" />
       <button id="add-feed-btn" class="btn btn-primary">+ Log Feed</button>
     </div>
     <div id="feed-form-wrap" hidden></div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Animal / Group</th><th>Feed Type</th><th>Quantity (kg)</th><th>Notes</th><th></th></tr></thead>
-      <tbody>${data.records.map((r) => `<tr><td>${r.date}</td><td><strong>${r.target}</strong></td><td>${r.feedType}</td><td>${r.quantity} kg</td><td>${r.notes || '&mdash;'}</td><td><button class="btn btn-secondary small edit-feed" data-id="${r.id}">Edit</button></td></tr>`).join('')}</tbody>
+      <thead><tr><th>Date</th><th>Animal / Group</th><th>Feed Type</th><th>Quantity</th><th>Notes</th><th></th></tr></thead>
+      <tbody>${data.records.map((r) => `<tr><td>${r.date}</td><td><strong>${r.target}</strong></td><td>${r.feedType}</td><td>${r.quantity} ${r.unit || 'kg'}</td><td>${r.notes || '&mdash;'}</td><td><button class="btn btn-secondary small edit-feed" data-id="${r.id}">Edit</button></td></tr>`).join('')}</tbody>
     </table></div></div>
   `;
-  document.getElementById('feed-q').addEventListener('change', (e) => renderFeedPage(container, e.target.value));
+  const apply = () => renderFeedPage(container, { q: document.getElementById('feed-q').value, from: document.getElementById('feed-from').value, to: document.getElementById('feed-to').value });
+  ['feed-q', 'feed-from', 'feed-to'].forEach((id) => { document.getElementById(id).onchange = apply; });
   const openForm = (rec) => {
     const wrap = document.getElementById('feed-form-wrap');
     wrap.hidden = false;
@@ -509,7 +514,8 @@ async function renderFeedPage(container, q = '', flash = null) {
         <div><label>Date *</label><input name="date" type="date" required value="${rec ? rec.date : new Date().toISOString().slice(0, 10)}" /></div>
         <div><label>Animal or Group *</label><input name="target" required placeholder="e.g., Lactating Group or COW-101" value="${rec ? rec.target : ''}" /></div>
         <div><label>Feed Type *</label><input name="feedType" required placeholder="e.g., Green Fodder" value="${rec ? rec.feedType : ''}" /></div>
-        <div><label>Quantity (kg) *</label><input name="quantity" type="number" step="0.5" min="0.5" required value="${rec ? rec.quantity : ''}" /></div>
+        <div><label>Quantity *</label><input name="quantity" type="number" step="0.5" min="0.5" required value="${rec ? rec.quantity : ''}" /></div>
+        <div><label>Unit *</label><select name="unit">${['kg', 'bales', 'L'].map((u) => `<option value="${u}" ${rec?.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
         <div><label>Notes</label><input name="notes" value="${rec ? rec.notes : ''}" /></div>
       </div>
       <div id="feed-err" class="state-box error" hidden style="margin-top:0.75rem;padding:0.6rem;"></div>
@@ -524,7 +530,7 @@ async function renderFeedPage(container, q = '', flash = null) {
       });
       const out = await res.json();
       if (!res.ok) { const err = document.getElementById('feed-err'); err.textContent = out.error; err.hidden = false; return; }
-      renderFeedPage(container, q, { type: 'success', text: 'Feed record saved.' });
+      renderFeedPage(container, filters, { type: 'success', text: 'Feed record saved.' });
     };
   };
   document.getElementById('add-feed-btn').onclick = () => openForm(null);
@@ -710,7 +716,7 @@ async function renderSalesPage(container, filters = { from: '', to: '', customer
   });
 }
 
-async function renderExpensesPage(container, filters = { from: '', to: '' }, flash = null) {
+async function renderExpensesPage(container, filters = { from: '', to: '', category: '' }, flash = null) {
   const params = new URLSearchParams(filters);
   const data = await fetchProtected(`/api/expenses?${params.toString()}`);
 
@@ -722,6 +728,7 @@ async function renderExpensesPage(container, filters = { from: '', to: '' }, fla
         <div><label>Date *</label><input name="date" type="date" required value="${new Date().toISOString().slice(0, 10)}" /></div>
         <div><label>Category *</label><select name="category">${['Feed', 'Vet', 'Labor', 'Utilities', 'Equipment', 'Other'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select></div>
         <div><label>Amount (${data.currency}) *</label><input name="amount" type="number" step="1" min="1" required /></div>
+        <div><label>Payee</label><input name="payee" placeholder="Vendor or person paid" /></div>
         <div><label>Notes</label><input name="notes" /></div>
       </div>
       <div id="exp-err" class="state-box error" hidden style="margin-top:0.75rem;padding:0.6rem;"></div>
@@ -730,16 +737,19 @@ async function renderExpensesPage(container, filters = { from: '', to: '' }, fla
     <div class="toolbar">
       <input id="exp-from" type="date" value="${filters.from}" />
       <input id="exp-to" type="date" value="${filters.to}" />
+      <select id="exp-cat" class="role-select">
+        <option value="">All categories</option>
+        ${['Feed', 'Vet', 'Labor', 'Utilities', 'Equipment', 'Other'].map((c) => `<option value="${c}" ${filters.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+      </select>
     </div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Notes</th></tr></thead>
-      <tbody>${data.rows.map((r) => `<tr><td>${r.date}</td><td>${r.category}</td><td>${data.currency} ${r.amount}</td><td>${r.notes || '&mdash;'}</td></tr>`).join('')}</tbody>
+      <thead><tr><th>Date</th><th>Category</th><th>Payee</th><th>Amount</th><th>Notes</th></tr></thead>
+      <tbody>${data.rows.map((r) => `<tr><td>${r.date}</td><td>${r.category}</td><td>${r.payee || '&mdash;'}</td><td>${data.currency} ${r.amount}</td><td>${r.notes || '&mdash;'}</td></tr>`).join('')}</tbody>
     </table></div></div>
   `;
 
-  const apply = () => renderExpensesPage(container, { from: document.getElementById('exp-from').value, to: document.getElementById('exp-to').value });
-  document.getElementById('exp-from').onchange = apply;
-  document.getElementById('exp-to').onchange = apply;
+  const apply = () => renderExpensesPage(container, { from: document.getElementById('exp-from').value, to: document.getElementById('exp-to').value, category: document.getElementById('exp-cat').value });
+  ['exp-from', 'exp-to', 'exp-cat'].forEach((id) => { document.getElementById(id).onchange = apply; });
   document.getElementById('exp-form').onsubmit = async (ev) => {
     ev.preventDefault();
     const res = await fetch('/api/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(Object.fromEntries(new FormData(ev.target).entries())) });

@@ -136,8 +136,8 @@ const HEALTH_RECORDS = [
 ];
 
 const FEED_RECORDS = [
-  { id: 'f1', date: '2026-12-29', target: 'Lactating Group', animalId: '', feedType: 'Green Fodder + Silage', quantity: 180, notes: 'Morning ration' },
-  { id: 'f2', date: '2026-12-29', target: 'COW-104 (Gauri)', animalId: 'a2', feedType: 'Concentrate Mix', quantity: 4.5, notes: 'Pregnancy supplement' }
+  { id: 'f1', date: '2026-12-29', target: 'Lactating Group', animalId: '', feedType: 'Green Fodder + Silage', quantity: 180, unit: 'kg', notes: 'Morning ration' },
+  { id: 'f2', date: '2026-12-29', target: 'COW-104 (Gauri)', animalId: 'a2', feedType: 'Concentrate Mix', quantity: 4.5, unit: 'kg', notes: 'Pregnancy supplement' }
 ];
 
 const BREEDING_RECORDS = [
@@ -157,8 +157,8 @@ const SALES_RECORDS = [
 ];
 
 const EXPENSE_RECORDS = [
-  { id: 'e1', date: '2026-12-29', category: 'Feed', amount: 2400, notes: 'Cattle feed bags' },
-  { id: 'e2', date: '2026-12-28', category: 'Vet', amount: 650, notes: 'Routine checkup' }
+  { id: 'e1', date: '2026-12-29', category: 'Feed', amount: 2400, payee: 'Kisan Agro Store', notes: 'Cattle feed bags' },
+  { id: 'e2', date: '2026-12-28', category: 'Vet', amount: 650, payee: 'Dr. Mehta', notes: 'Routine checkup' }
 ];
 
 const MIME_TYPES = {
@@ -426,8 +426,16 @@ const server = http.createServer(async (req, res) => {
     const user = requireRole(req, res, ['owner', 'manager', 'staff']);
     if (!user) return;
     const q = (url.searchParams.get('q') || '').trim().toLowerCase();
-    const records = FEED_RECORDS.filter((r) => !q || r.target.toLowerCase().includes(q) || r.feedType.toLowerCase().includes(q));
-    return sendJson(res, 200, { records });
+    const from = url.searchParams.get('from') || '';
+    const to = url.searchParams.get('to') || '';
+    const records = FEED_RECORDS.filter((r) => {
+      if (from && r.date < from) return false;
+      if (to && r.date > to) return false;
+      if (q && !r.target.toLowerCase().includes(q) && !r.feedType.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const totalQuantity = records.reduce((sum, r) => sum + r.quantity, 0);
+    return sendJson(res, 200, { totalQuantity: Number(totalQuantity.toFixed(2)), records });
   }
 
   if ((pathname === '/api/feed' && req.method === 'POST') || (pathname.startsWith('/api/feed/') && req.method === 'PUT')) {
@@ -436,18 +444,19 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req);
       const qty = Number(body.quantity);
+      const unit = (body.unit || 'kg').trim();
       if (!body.date || !body.target || !body.feedType || !Number.isFinite(qty) || qty <= 0) {
-        return sendJson(res, 400, { error: 'Date, animal/group, feed type, and positive quantity (kg) are required.' });
+        return sendJson(res, 400, { error: 'Date, animal/group, feed type, and positive quantity are required.' });
       }
       if (req.method === 'POST') {
-        const rec = { id: `f${Date.now()}`, ...body, quantity: qty };
+        const rec = { id: `f${Date.now()}`, ...body, quantity: qty, unit };
         FEED_RECORDS.unshift(rec);
         return sendJson(res, 201, { record: rec });
       }
       const id = pathname.split('/')[3];
       const idx = FEED_RECORDS.findIndex((r) => r.id === id);
       if (idx === -1) return sendJson(res, 404, { error: 'Feed record not found.' });
-      FEED_RECORDS[idx] = { ...FEED_RECORDS[idx], ...body, quantity: qty };
+      FEED_RECORDS[idx] = { ...FEED_RECORDS[idx], ...body, quantity: qty, unit };
       return sendJson(res, 200, { record: FEED_RECORDS[idx] });
     } catch {
       return sendJson(res, 400, { error: 'Invalid request body.' });
@@ -610,9 +619,10 @@ const server = http.createServer(async (req, res) => {
     if (!user) return;
     const from = url.searchParams.get('from') || '';
     const to = url.searchParams.get('to') || '';
-    const rows = EXPENSE_RECORDS.filter((e) => (!from || e.date >= from) && (!to || e.date <= to));
+    const category = url.searchParams.get('category') || '';
+    const rows = EXPENSE_RECORDS.filter((e) => (!from || e.date >= from) && (!to || e.date <= to) && (!category || e.category === category));
     const totalExpenses = rows.reduce((sum, e) => sum + e.amount, 0);
-    return sendJson(res, 200, { currency: CURRENCY, totalExpenses, rows });
+    return sendJson(res, 200, { currency: CURRENCY, totalExpenses: Number(totalExpenses.toFixed(2)), rows });
   }
 
   if (pathname === '/api/expenses' && req.method === 'POST') {
@@ -624,7 +634,7 @@ const server = http.createServer(async (req, res) => {
       if (!body.date || !body.category || !Number.isFinite(amount) || amount <= 0) {
         return sendJson(res, 400, { error: 'Date, category, and positive amount are required.' });
       }
-      const expense = { id: `e${Date.now()}`, date: body.date, category: body.category.trim(), amount: Number(amount.toFixed(2)), notes: (body.notes || '').trim() };
+      const expense = { id: `e${Date.now()}`, date: body.date, category: body.category.trim(), amount: Number(amount.toFixed(2)), payee: (body.payee || '').trim(), notes: (body.notes || '').trim() };
       EXPENSE_RECORDS.unshift(expense);
       return sendJson(res, 201, { expense });
     } catch {
