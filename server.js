@@ -146,6 +146,15 @@ const BREEDING_RECORDS = [
 ];
 
 const CURRENCY = 'INR';
+const FARM_SETTINGS = {
+  'farm-1': {
+    farmName: 'DairySphere Farm',
+    location: 'Local Dairy',
+    currency: 'INR',
+    milkUnit: 'L',
+    timeZone: 'Asia/Kolkata'
+  }
+};
 const CUSTOMERS = [
   { id: 'c1', fullName: 'Anita Sharma', phone: '9876500099', deliveryArea: 'Green Park', isActive: true },
   { id: 'c2', fullName: 'Sunrise Cafe', phone: '9876500100', deliveryArea: 'Main Market', isActive: true }
@@ -325,6 +334,34 @@ const server = http.createServer(async (req, res) => {
     } catch {
       res.writeHead(302, { Location: '/?error=Google+authentication+error.' });
       return res.end();
+    }
+  }
+
+  // Farm Settings API (owner only for updates)
+  if (pathname === '/api/settings' && req.method === 'GET') {
+    const user = requireRole(req, res, ['owner', 'manager', 'staff']);
+    if (!user) return;
+    const farmId = user.farmId || 'farm-1';
+    return sendJson(res, 200, { settings: FARM_SETTINGS[farmId] || FARM_SETTINGS['farm-1'] });
+  }
+
+  if (pathname === '/api/settings' && req.method === 'PUT') {
+    const admin = requireRole(req, res, ['owner']);
+    if (!admin) return;
+    try {
+      const body = await readBody(req);
+      const farmId = admin.farmId || 'farm-1';
+      const current = FARM_SETTINGS[farmId] || FARM_SETTINGS['farm-1'];
+      FARM_SETTINGS[farmId] = {
+        farmName: (body.farmName || current.farmName).trim(),
+        location: (body.location || current.location).trim(),
+        currency: (body.currency || current.currency).trim(),
+        milkUnit: (body.milkUnit || current.milkUnit).trim(),
+        timeZone: (body.timeZone || current.timeZone).trim()
+      };
+      return sendJson(res, 200, { settings: FARM_SETTINGS[farmId] });
+    } catch {
+      return sendJson(res, 400, { error: 'Invalid request body.' });
     }
   }
 
