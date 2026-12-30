@@ -317,7 +317,8 @@ async function renderMilkPage(container, filters = { from: '', to: '', session: 
   container.innerHTML = `
     ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
     <div class="stats-grid">
-      <div class="card"><div class="muted small">Filtered Total</div><div class="stat-value">${milkData.totalLiters} ${milkData.unit}</div></div>
+      <div class="card"><div class="muted small">Today's Total</div><div class="stat-value">${milkData.todayLiters} ${milkData.unit}</div></div>
+      <div class="card"><div class="muted small">Date-Range / Filtered Total</div><div class="stat-value">${milkData.totalLiters} ${milkData.unit}</div></div>
       <div class="card"><div class="muted small">Records Shown</div><div class="stat-value">${milkData.logs.length}</div></div>
     </div>
 
@@ -331,9 +332,11 @@ async function renderMilkPage(container, filters = { from: '', to: '', session: 
             <option value="evening">Evening</option>
           </select>
         </div>
-        <div><label>Animal *</label>
+        <div><label>Animal or Group *</label>
           <select name="animalId" required>
-            <option value="">Select animal</option>
+            <option value="">Select animal or group</option>
+            <option value="group:Herd Bulk">Group: Herd Bulk</option>
+            <option value="group:Lactating Group">Group: Lactating Group</option>
             ${herdData.animals.map((a) => `<option value="${a.id}">${a.tagNumber} ${a.name ? '(' + a.name + ')' : ''}</option>`).join('')}
           </select>
         </div>

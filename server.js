@@ -314,11 +314,18 @@ const server = http.createServer(async (req, res) => {
       return true;
     }).map((m) => {
       const animal = ANIMALS.find((a) => a.id === m.animalId);
-      return { ...m, animalTag: animal ? animal.tagNumber : 'Bulk', animalName: animal?.name || '' };
+      const isGroup = m.animalId.startsWith('group:');
+      return {
+        ...m,
+        animalTag: isGroup ? m.animalId.replace('group:', '') : (animal ? animal.tagNumber : 'Bulk'),
+        animalName: isGroup ? 'Group' : (animal?.name || '')
+      };
     });
 
+    const today = new Date().toISOString().slice(0, 10);
+    const todayLiters = MILK_LOGS.filter((m) => m.date === today).reduce((sum, m) => sum + m.quantity, 0);
     const totalLiters = logs.reduce((sum, m) => sum + m.quantity, 0);
-    return sendJson(res, 200, { unit: MILK_UNIT, totalLiters: Number(totalLiters.toFixed(2)), logs });
+    return sendJson(res, 200, { unit: MILK_UNIT, todayLiters: Number(todayLiters.toFixed(2)), totalLiters: Number(totalLiters.toFixed(2)), logs });
   }
 
   if (pathname === '/api/milk' && req.method === 'POST') {
@@ -333,14 +340,14 @@ const server = http.createServer(async (req, res) => {
       const notes = (body.notes || '').trim();
 
       if (!date || !['morning', 'evening'].includes(session) || !animalId) {
-        return sendJson(res, 400, { error: 'Date, session (morning/evening), and animal are required.' });
+        return sendJson(res, 400, { error: 'Date, session (morning/evening), and animal or group are required.' });
       }
       if (!Number.isFinite(quantity) || quantity <= 0) {
         return sendJson(res, 400, { error: 'Quantity must be a positive number.' });
       }
       const duplicate = MILK_LOGS.find((m) => m.date === date && m.session === session && m.animalId === animalId);
       if (duplicate) {
-        return sendJson(res, 409, { error: `Duplicate entry: ${session} milk for this animal on ${date} is already recorded.` });
+        return sendJson(res, 409, { error: `Duplicate entry: ${session} milk for this animal/group on ${date} is already recorded.` });
       }
 
       const log = {
