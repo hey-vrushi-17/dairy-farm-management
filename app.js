@@ -137,14 +137,23 @@ async function renderPage() {
   }
 }
 
-async function renderLivestockPage(container, search = '', includeInactive = false, flash = null) {
+async function renderLivestockPage(container, search = '', includeInactive = false, flash = null, species = '', status = '') {
   const canEdit = state.user.role === 'owner' || state.user.role === 'manager';
-  const data = await fetchProtected(`/api/livestock?q=${encodeURIComponent(search)}&includeInactive=${includeInactive}`);
+  const params = new URLSearchParams({ q: search, includeInactive, species, status });
+  const data = await fetchProtected(`/api/livestock?${params.toString()}`);
 
   container.innerHTML = `
     ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
     <div class="toolbar">
-      <input id="herd-search" type="search" value="${search}" placeholder="Search by tag, name, or breed..." />
+      <input id="herd-search" type="search" value="${search}" placeholder="Search by tag, name, species, or breed..." />
+      <select id="herd-species" class="role-select">
+        <option value="">All species</option>
+        ${['cow', 'buffalo', 'goat', 'other'].map((sp) => `<option value="${sp}" ${species === sp ? 'selected' : ''}>${sp}</option>`).join('')}
+      </select>
+      <select id="herd-status" class="role-select">
+        <option value="">All statuses</option>
+        ${['lactating', 'dry', 'pregnant', 'calf', 'sold', 'deceased'].map((st) => `<option value="${st}" ${status === st ? 'selected' : ''}>${st}</option>`).join('')}
+      </select>
       <label class="small"><input id="herd-inactive" type="checkbox" ${includeInactive ? 'checked' : ''} /> Show inactive</label>
       ${canEdit ? `<button id="add-animal-btn" class="btn btn-primary">+ Add Animal</button>` : ''}
     </div>
@@ -152,13 +161,13 @@ async function renderLivestockPage(container, search = '', includeInactive = fal
     <div class="card">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tag ID</th><th>Name</th><th>Breed</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Tag ID</th><th>Name</th><th>Species / Breed</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             ${data.animals.length === 0 ? '<tr><td colspan="5" class="muted">No animals found.</td></tr>' : data.animals.map((a) => `
               <tr>
                 <td><strong>${a.tagNumber}</strong></td>
                 <td>${a.name || '&mdash;'}</td>
-                <td>${a.breed || '&mdash;'}</td>
+                <td style="text-transform:capitalize;">${a.species || 'cow'}${a.breed ? ' (' + a.breed + ')' : ''}</td>
                 <td><span class="badge ${a.isActive ? '' : 'inactive'}">${a.isActive ? a.status : 'Inactive (' + a.status + ')'}</span></td>
                 <td>
                   <button class="btn btn-secondary small view-animal" data-id="${a.id}">Profile</button>
@@ -172,11 +181,16 @@ async function renderLivestockPage(container, search = '', includeInactive = fal
     </div>
   `;
 
-  document.getElementById('herd-search').addEventListener('change', (e) => {
-    renderLivestockPage(container, e.target.value, includeInactive);
-  });
-  document.getElementById('herd-inactive').addEventListener('change', (e) => {
-    renderLivestockPage(container, search, e.target.checked);
+  const applyHerdFilters = () => renderLivestockPage(
+    container,
+    document.getElementById('herd-search').value,
+    document.getElementById('herd-inactive').checked,
+    null,
+    document.getElementById('herd-species').value,
+    document.getElementById('herd-status').value
+  );
+  ['herd-search', 'herd-species', 'herd-status', 'herd-inactive'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', applyHerdFilters);
   });
 
   if (canEdit) {
@@ -205,6 +219,11 @@ function showAnimalForm(container, animal, search, includeInactive) {
       <div class="form-grid">
         <div><label>Tag Number *</label><input name="tagNumber" required value="${animal ? animal.tagNumber : ''}" /></div>
         <div><label>Name</label><input name="name" value="${animal ? animal.name : ''}" /></div>
+        <div><label>Species *</label>
+          <select name="species">
+            ${['cow', 'buffalo', 'goat', 'other'].map((sp) => `<option value="${sp}" ${animal?.species === sp ? 'selected' : ''}>${sp}</option>`).join('')}
+          </select>
+        </div>
         <div><label>Breed</label><input name="breed" value="${animal ? animal.breed : ''}" /></div>
         <div><label>Sex *</label>
           <select name="sex">
@@ -275,7 +294,7 @@ async function renderAnimalProfile(container, id, search, includeInactive) {
     <div class="toolbar"><button id="back-to-herd" class="btn btn-secondary">&larr; Back to Livestock</button></div>
     <div class="card" style="margin-bottom:1rem;">
       <h2>${animal.tagNumber} ${animal.name ? '— ' + animal.name : ''}</h2>
-      <p class="muted">Breed: ${animal.breed || 'N/A'} &bull; Sex: ${animal.sex} &bull; DOB: ${animal.birthDate || 'N/A'} &bull; Status: <strong>${animal.status}</strong></p>
+      <p class="muted">Species: ${animal.species || 'cow'} &bull; Breed: ${animal.breed || 'N/A'} &bull; Sex: ${animal.sex} &bull; DOB: ${animal.birthDate || 'N/A'} &bull; Status: <strong>${animal.status}</strong></p>
       ${animal.notes ? `<p><strong>Notes:</strong> ${animal.notes}</p>` : ''}
     </div>
     <div class="stats-grid">

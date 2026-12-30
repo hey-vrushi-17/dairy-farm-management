@@ -71,6 +71,7 @@ const ANIMALS = [
     id: 'a1',
     tagNumber: 'COW-101',
     name: 'Lakshmi',
+    species: 'cow',
     breed: 'Gir',
     sex: 'female',
     birthDate: '2022-03-14',
@@ -82,6 +83,7 @@ const ANIMALS = [
     id: 'a2',
     tagNumber: 'COW-104',
     name: 'Gauri',
+    species: 'cow',
     breed: 'Jersey',
     sex: 'female',
     birthDate: '2021-08-22',
@@ -93,6 +95,7 @@ const ANIMALS = [
     id: 'a3',
     tagNumber: 'BUF-202',
     name: 'Kaali',
+    species: 'buffalo',
     breed: 'Murrah',
     sex: 'female',
     birthDate: '2020-11-05',
@@ -787,13 +790,18 @@ const server = http.createServer(async (req, res) => {
     const user = requireRole(req, res, ['owner', 'manager', 'staff']);
     if (!user) return;
     const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const species = url.searchParams.get('species') || '';
+    const status = url.searchParams.get('status') || '';
     const includeInactive = url.searchParams.get('includeInactive') === 'true';
     const list = ANIMALS.filter((a) => {
       if (!includeInactive && !a.isActive) return false;
+      if (species && a.species !== species) return false;
+      if (status && a.status !== status) return false;
       if (!q) return true;
       return (
         a.tagNumber.toLowerCase().includes(q) ||
         (a.name || '').toLowerCase().includes(q) ||
+        (a.species || '').toLowerCase().includes(q) ||
         (a.breed || '').toLowerCase().includes(q)
       );
     });
@@ -806,10 +814,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req);
       const tagNumber = (body.tagNumber || '').trim();
+      const species = (body.species || '').trim();
       const sex = (body.sex || '').trim();
       const status = (body.status || '').trim();
-      if (!tagNumber || !sex || !status) {
-        return sendJson(res, 400, { error: 'Tag number, sex, and status are required.' });
+      if (!tagNumber || !species || !sex || !status) {
+        return sendJson(res, 400, { error: 'Tag number, species, sex, and status are required.' });
       }
       if (ANIMALS.some((a) => a.tagNumber.toLowerCase() === tagNumber.toLowerCase())) {
         return sendJson(res, 400, { error: `Tag number "${tagNumber}" already exists.` });
@@ -818,6 +827,7 @@ const server = http.createServer(async (req, res) => {
         id: `a${Date.now()}`,
         tagNumber,
         name: (body.name || '').trim(),
+        species,
         breed: (body.breed || '').trim(),
         sex,
         birthDate: body.birthDate || '',
@@ -860,6 +870,7 @@ const server = http.createServer(async (req, res) => {
       }
       animal.tagNumber = tagNumber;
       animal.name = (body.name ?? animal.name).trim();
+      animal.species = (body.species ?? animal.species).trim();
       animal.breed = (body.breed ?? animal.breed).trim();
       animal.sex = body.sex ?? animal.sex;
       animal.birthDate = body.birthDate ?? animal.birthDate;
