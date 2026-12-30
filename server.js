@@ -545,6 +545,31 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname.startsWith('/api/customers/') && req.method === 'GET') {
+    const user = requireRole(req, res, ['owner', 'manager']);
+    if (!user) return;
+    const id = pathname.split('/')[3];
+    const customer = CUSTOMERS.find((c) => c.id === id);
+    if (!customer) return sendJson(res, 404, { error: 'Customer not found.' });
+    const history = SALES_RECORDS.filter((s) => s.customerId === id).map((s) => ({
+      ...s,
+      balance: Number((s.total - s.paidAmount).toFixed(2))
+    }));
+    const totalPurchased = history.reduce((sum, s) => sum + s.total, 0);
+    const totalPaid = history.reduce((sum, s) => sum + s.paidAmount, 0);
+    const outstanding = history.reduce((sum, s) => sum + s.balance, 0);
+    return sendJson(res, 200, {
+      currency: CURRENCY,
+      customer,
+      summary: {
+        totalPurchased: Number(totalPurchased.toFixed(2)),
+        totalPaid: Number(totalPaid.toFixed(2)),
+        outstanding: Number(outstanding.toFixed(2))
+      },
+      history
+    });
+  }
+
   if (pathname === '/api/sales' && req.method === 'GET') {
     const user = requireRole(req, res, ['owner', 'manager']);
     if (!user) return;

@@ -640,7 +640,7 @@ async function renderSalesPage(container, filters = { from: '', to: '', customer
       <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Qty &times; Price</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr></thead>
       <tbody>${salesData.sales.map((s) => `
         <tr>
-          <td>${s.saleDate}</td><td><strong>${s.customerName}</strong></td><td>${s.item}</td>
+          <td>${s.saleDate}</td><td><button class="btn btn-secondary small view-cust-hist" data-cid="${s.customerId}">${s.customerName}</button></td><td>${s.item}</td>
           <td>${s.quantity} &times; ${s.unitPrice}</td><td>${s.total}</td><td>${s.balance}</td>
           <td><span class="badge ${s.paymentStatus === 'paid' ? '' : 'inactive'}">${s.paymentStatus}</span></td>
           <td>${s.balance > 0 ? `<button class="btn btn-secondary small pay-sale" data-id="${s.id}" data-bal="${s.balance}">Record Payment</button>` : ''}</td>
@@ -712,6 +712,29 @@ async function renderSalesPage(container, filters = { from: '', to: '', customer
       const out = await res.json();
       if (!res.ok) return renderSalesPage(container, filters, { type: 'error', text: out.error });
       renderSalesPage(container, filters, { type: 'success', text: `Payment recorded.` });
+    };
+  });
+
+  container.querySelectorAll('.view-cust-hist').forEach((btn) => {
+    btn.onclick = async () => {
+      const data = await fetchProtected(`/api/customers/${btn.dataset.cid}`);
+      container.innerHTML = `
+        <div class="toolbar"><button id="back-sales" class="btn btn-secondary">&larr; Back to Sales</button></div>
+        <div class="card" style="margin-bottom:1rem;">
+          <h2>${data.customer.fullName}</h2>
+          <p class="muted">Phone: ${data.customer.phone} &bull; Area: ${data.customer.deliveryArea}</p>
+        </div>
+        <div class="stats-grid">
+          <div class="card"><div class="muted small">Total Purchased</div><div class="stat-value">${data.currency} ${data.summary.totalPurchased}</div></div>
+          <div class="card"><div class="muted small">Total Paid</div><div class="stat-value">${data.currency} ${data.summary.totalPaid}</div></div>
+          <div class="card"><div class="muted small">Outstanding Balance</div><div class="stat-value">${data.currency} ${data.summary.outstanding}</div></div>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Product</th><th>Qty &times; Price</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+          <tbody>${data.history.map((h) => `<tr><td>${h.saleDate}</td><td>${h.item}</td><td>${h.quantity} &times; ${h.unitPrice}</td><td>${h.total}</td><td>${h.paidAmount}</td><td>${h.balance}</td><td><span class="badge ${h.paymentStatus === 'paid' ? '' : 'inactive'}">${h.paymentStatus}</span></td></tr>`).join('')}</tbody>
+        </table></div></div>
+      `;
+      document.getElementById('back-sales').onclick = () => renderSalesPage(container, filters);
     };
   });
 }
