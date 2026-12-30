@@ -82,6 +82,10 @@ async function renderPage() {
           <div class="card"><div class="muted small">Upcoming Reminders</div><div class="stat-value">${d.upcomingReminders}</div></div>
           ${d.outstandingBalance !== null ? `<div class="card"><div class="muted small">Outstanding Balance</div><div class="stat-value">${d.outstandingBalance}</div></div>` : ''}
         </div>
+        <div class="card" style="margin-bottom:1rem;">
+          <h3>Animals by Status</h3>
+          ${Object.keys(d.animalsByStatus || {}).length ? Object.entries(d.animalsByStatus).map(([st, cnt]) => `<span class="badge" style="margin-right:0.5rem;margin-bottom:0.25rem;">${st}: ${cnt}</span>`).join('') : '<p class="muted small">No active animals.</p>'}
+        </div>
         <div class="card">
           <h3>Upcoming Health Follow-ups</h3>
           ${d.upcomingFollowUps && d.upcomingFollowUps.length ? d.upcomingFollowUps.map((f) => `<p class="small"><strong>${f.animalTag}</strong>: ${f.issue} &mdash; Due ${f.followUpDate}</p>`).join('') : '<p class="muted small">No upcoming health follow-ups.</p>'}
@@ -786,6 +790,10 @@ async function renderReportsPage(container, filters = { from: '', to: '' }) {
   const params = new URLSearchParams(filters);
   const r = await fetchProtected(`/api/reports?${params.toString()}`);
 
+  const rangeLabel = (filters.from || filters.to)
+    ? `${filters.from || 'Start'} to ${filters.to || 'Today'}`
+    : 'All recorded dates';
+
   container.innerHTML = `
     <div class="toolbar">
       <input id="rep-from" type="date" value="${filters.from}" title="From date" />
@@ -793,6 +801,7 @@ async function renderReportsPage(container, filters = { from: '', to: '' }) {
       <button id="print-rep" class="btn btn-secondary">Print Report</button>
       <button id="export-rep" class="btn btn-primary">Export CSV</button>
     </div>
+    <p class="muted small" style="margin-top:0;"><strong>Selected Date Range:</strong> ${rangeLabel} &bull; <strong>Calculation:</strong> All totals sum only saved records within the selected range (0 when no records exist).</p>
 
     <div class="stats-grid">
       <div class="card"><div class="muted small">Milk Production</div><div class="stat-value">${r.milk.total} ${r.unit}</div><div class="muted small">Sum of recorded milk logs</div></div>
@@ -990,8 +999,18 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   renderPage();
 });
 
+document.getElementById('google-login-btn').addEventListener('click', () => {
+  window.location.href = '/api/auth/google';
+});
+
 // Check existing session on load
 (async function init() {
+  const urlErr = new URLSearchParams(window.location.search).get('error');
+  if (urlErr) {
+    const errBox = document.getElementById('login-error');
+    errBox.textContent = urlErr;
+    errBox.hidden = false;
+  }
   try {
     const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
     if (!res.ok) return showLogin();

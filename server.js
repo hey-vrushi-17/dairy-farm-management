@@ -275,6 +275,59 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { user });
   }
 
+  if (pathname === '/api/auth/google' && req.method === 'GET') {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `http://${req.headers.host}/api/auth/google/callback`;
+    if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+      res.writeHead(302, { Location: '/?error=Google+sign-in+requires+GOOGLE_CLIENT_ID+and+GOOGLE_CLIENT_SECRET+in+environment+variables.' });
+      return res.end();
+    }
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('scope', 'openid email profile');
+    res.writeHead(302, { Location: authUrl.toString() });
+    return res.end();
+  }
+
+  if (pathname === '/api/auth/google/callback' && req.method === 'GET') {
+    const code = url.searchParams.get('code');
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `http://${req.headers.host}/api/auth/google/callback`;
+    if (!code || !clientId || !clientSecret) {
+      res.writeHead(302, { Location: '/?error=Google+sign-in+failed+or+not+configured.' });
+      return res.end();
+    }
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' })
+      });
+      const tokenData = await tokenRes.json();
+      const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      const profile = await profileRes.json();
+      const email = (profile.email || '').toLowerCase();
+      const user = USERS.find((u) => u.username === email && u.isActive);
+      if (!user) {
+        res.writeHead(302, { Location: '/?error=No+active+farm+account+found+for+this+Google+email.' });
+        return res.end();
+      }
+      const sid = crypto.randomBytes(32).toString('hex');
+      const sessionUser = { id: user.id, username: user.username, fullName: user.fullName, role: user.role };
+      sessions.set(sid, { user: sessionUser, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+      res.writeHead(302, { Location: '/', 'Set-Cookie': `sid=${sid}; HttpOnly; Path=/; SameSite=Lax` });
+      return res.end();
+    } catch {
+      res.writeHead(302, { Location: '/?error=Google+authentication+error.' });
+      return res.end();
+    }
+  }
+
   // Protected API routes with server-side role checks
   if (pathname === '/api/dashboard' && req.method === 'GET') {
     const user = requireRole(req, res, ['owner', 'manager', 'staff']);
@@ -290,9 +343,14 @@ const server = http.createServer(async (req, res) => {
       return { animalTag: a?.tagNumber || 'Unknown', expectedCalvingDate: b.expectedCalvingDate };
     });
     const outstanding = SALES_RECORDS.reduce((sum, s) => sum + Math.max(0, s.total - s.paidAmount), 0);
+    const animalsByStatus = {};
+    ANIMALS.filter((a) => a.isActive).forEach((a) => {
+      animalsByStatus[a.status] = (animalsByStatus[a.status] || 0) + 1;
+    });
     return sendJson(res, 200, {
       todaysMilk: `${todayMilk.toFixed(1)} ${MILK_UNIT}`,
       activeHerd: ANIMALS.filter((a) => a.isActive).length,
+      animalsByStatus,
       upcomingReminders: upcomingHealthList.length + upcomingCalvingList.length,
       upcomingFollowUps: upcomingHealthList,
       upcomingCalvings: upcomingCalvingList,
