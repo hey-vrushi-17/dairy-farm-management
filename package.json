@@ -1,0 +1,10 @@
+{
+  "name": "dairysphere",
+  "version": "1.0.0",
+  "description": "DairySphere - Local Dairy Farm Website and Management System",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}

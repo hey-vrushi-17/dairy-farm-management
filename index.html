@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[Farm Name] — Local Dairy Farm</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand">[Farm Name]</a>
+      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <nav class="site-nav" id="site-nav">
+        <a href="#home">Home</a>
+        <a href="#products">Milk Products</a>
+        <a href="#about">About the Farm</a>
+        <a href="#quality">Quality &amp; Handling</a>
+        <a href="#delivery">Delivery &amp; Ordering</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact" class="nav-cta">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Home / Hero -->
+    <section id="home" class="hero">
+      <div class="container">
+        <p class="eyebrow">Local Dairy Farm &bull; [City / Area]</p>
+        <h1>Fresh Milk From [Farm Name]</h1>
+        <p class="lead">
+          [Short 1–2 sentence introduction about your farm and dairy manager.]
+        </p>
+        <div class="hero-actions">
+          <a href="#delivery" class="btn btn-primary">Order or Inquire</a>
+          <a href="#products" class="btn btn-secondary">View Milk Products</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Milk Products -->
+    <section id="products" class="section">
+      <div class="container">
+        <h2>Milk Products</h2>
+        <p class="section-intro">
+          Replace the placeholders below with your farm's actual products, package sizes, and prices.
+        </p>
+
+        <div class="grid">
+          <article class="card">
+            <h3>[Product 1 Name — e.g., Fresh Cow Milk]</h3>
+            <p class="meta">Size: [e.g., 500 ml / 1 L] &bull; Price: [Price]</p>
+            <p>[Short description of this milk product.]</p>
+            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
+            <a href="#delivery" class="card-link" data-product="[Product 1 Name]">Inquire about this product &rarr;</a>
+          </article>
+
+          <article class="card">
+            <h3>[Product 2 Name — e.g., Fresh Buffalo Milk]</h3>
+            <p class="meta">Size: [e.g., 500 ml / 1 L] &bull; Price: [Price]</p>
+            <p>[Short description of this milk product.]</p>
+            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
+            <a href="#delivery" class="card-link" data-product="[Product 2 Name]">Inquire about this product &rarr;</a>
+          </article>
+
+          <article class="card">
+            <h3>[Product 3 Name — e.g., Curd / Ghee / Paneer]</h3>
+            <p class="meta">Size: [e.g., 250 g / 500 g] &bull; Price: [Price]</p>
+            <p>[Short description of this dairy product.]</p>
+            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
+            <a href="#delivery" class="card-link" data-product="[Product 3 Name]">Inquire about this product &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- About the Farm -->
+    <section id="about" class="section section-alt">
+      <div class="container two-col">
+        <div>
+          <h2>About the Farm</h2>
+          <p>
+            <strong>Dairy Manager:</strong> [Manager Name]
+          </p>
+          <p>
+            [Add your farm's story, year founded, cattle breeds, and how the animals are cared for.]
+          </p>
+        </div>
+        <div class="info-box">
+          <h3>Farm Details</h3>
+          <ul>
+            <li><strong>Location:</strong> [Farm Address]</li>
+            <li><strong>Business Hours:</strong> [e.g., Mon–Sun, 6:00 AM – 8:00 PM]</li>
+            <li><strong>Visiting Hours:</strong> [Visiting Hours or "By appointment"]</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quality & Handling -->
+    <section id="quality" class="section">
+      <div class="container">
+        <h2>Quality &amp; Handling</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Milking &amp; Hygiene</h3>
+            <p>[Describe your actual milking and cleaning practices.]</p>
+          </div>
+          <div class="card">
+            <h3>Chilling &amp; Storage</h3>
+            <p>[Describe how milk is chilled and stored before delivery.]</p>
+          </div>
+          <div class="card">
+            <h3>Verified Registrations</h3>
+            <p>[List any verified food safety registrations or certifications, or remove if not applicable.]</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Delivery & Ordering -->
+    <section id="delivery" class="section section-alt">
+      <div class="container two-col">
+        <div>
+          <h2>Delivery &amp; Ordering</h2>
+          <p><strong>Delivery Areas:</strong> [List neighborhoods / pin codes covered]</p>
+          <p><strong>Delivery Timings:</strong> [e.g., Morning 6:00 AM – 8:30 AM]</p>
+          <p><strong>How Confirmation Works:</strong></p>
+          <ol class="steps">
+            <li>Fill out your order or inquiry details in the form.</li>
+            <li>Send the details to the farm via phone, WhatsApp, or email (or copy your summary below).</li>
+            <li>The dairy manager ([Manager Name]) will confirm availability, price, and delivery time directly with you.</li>
+          </ol>
+          <p class="notice">
+            <strong>Note:</strong> This website is not yet connected to a live ordering backend. Submitting the form prepares your order summary so you can copy or send it directly—it does not automatically place an order.
+          </p>
+        </div>
+
+        <form id="order-form" class="form-card" novalidate>
+          <h3>Ask About or Order Milk</h3>
+
+          <label for="customer-name">Customer Name *</label>
+          <input id="customer-name" name="customerName" type="text" required placeholder="Your full name" />
+
+          <label for="contact-info">Phone or Email *</label>
+          <input id="contact-info" name="contactInfo" type="text" required placeholder="Phone number or email address" />
+
+          <label for="product">Product *</label>
+          <select id="product" name="product" required>
+            <option value="">Select a product</option>
+            <option value="[Product 1 Name]">[Product 1 Name]</option>
+            <option value="[Product 2 Name]">[Product 2 Name]</option>
+            <option value="[Product 3 Name]">[Product 3 Name]</option>
+            <option value="General Inquiry">General Inquiry</option>
+          </select>
+
+          <label for="quantity">Quantity *</label>
+          <input id="quantity" name="quantity" type="text" required placeholder="e.g., 1 L daily, or 2 packs" />
+
+          <label for="delivery-area">Delivery Area *</label>
+          <input id="delivery-area" name="deliveryArea" type="text" required placeholder="Neighborhood / street / pin code" />
+
+          <label for="message">Message</label>
+          <textarea id="message" name="message" rows="3" placeholder="Preferred delivery time, questions, or notes"></textarea>
+
+          <button type="submit" class="btn btn-primary full-width">Prepare Order Summary</button>
+
+          <div id="form-output" class="form-output" aria-live="polite" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="container">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>How do I start or pause daily milk delivery?</summary>
+            <p>[Add your farm's instructions for starting, pausing, or changing a delivery.]</p>
+          </details>
+          <details>
+            <summary>How should I store the milk?</summary>
+            <p>[Add your farm's exact storage temperature and shelf-life instructions.]</p>
+          </details>
+          <details>
+            <summary>What payment methods do you accept?</summary>
+            <p>[List your accepted payment methods, e.g., cash, UPI, monthly billing.]</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section section-alt">
+      <div class="container">
+        <h2>Contact Us</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Phone &amp; WhatsApp</h3>
+            <p><strong>Phone:</strong> [Phone Number]</p>
+            <p><strong>WhatsApp:</strong> [WhatsApp Number]</p>
+          </div>
+          <div class="card">
+            <h3>Email</h3>
+            <p><strong>Email:</strong> [Email Address]</p>
+            <p><strong>Hours:</strong> [Business Hours]</p>
+          </div>
+          <div class="card">
+            <h3>Farm Address</h3>
+            <p>[Full Farm Address]</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> [Farm Name]. Managed by [Manager Name].</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
