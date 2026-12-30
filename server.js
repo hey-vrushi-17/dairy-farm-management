@@ -131,8 +131,8 @@ const MILK_LOGS = [
 ];
 
 const HEALTH_RECORDS = [
-  { id: 'h1', animalId: 'a1', date: '2026-12-20', issue: 'Routine Checkup', treatment: 'Hoof & udder check', medicine: '', vet: 'Dr. Mehta', followUpDate: '2027-01-10', outcome: 'recovered' },
-  { id: 'h2', animalId: 'a2', date: '2026-12-29', issue: 'FMD Booster', treatment: 'Vaccination', medicine: 'FMD Vaccine', vet: 'Dr. Mehta', followUpDate: '2027-06-29', outcome: 'monitoring' }
+  { id: 'h1', animalId: 'a1', date: '2026-12-20', issue: 'Routine Checkup', symptoms: 'None', treatment: 'Hoof & udder check', medicine: '', vet: 'Dr. Mehta', followUpDate: '2027-01-10', outcome: 'recovered', notes: 'Normal' },
+  { id: 'h2', animalId: 'a2', date: '2026-12-29', issue: 'FMD Booster', symptoms: 'None', treatment: 'Vaccination', medicine: 'FMD Vaccine', vet: 'Dr. Mehta', followUpDate: '2027-06-29', outcome: 'monitoring', notes: 'Annual booster' }
 ];
 
 const FEED_RECORDS = [
@@ -281,13 +281,21 @@ const server = http.createServer(async (req, res) => {
     if (!user) return;
     const today = new Date().toISOString().slice(0, 10);
     const todayMilk = MILK_LOGS.filter((m) => m.date === today).reduce((sum, m) => sum + m.quantity, 0);
-    const upcomingHealth = HEALTH_RECORDS.filter((h) => h.followUpDate && h.followUpDate >= today).length;
-    const upcomingCalving = BREEDING_RECORDS.filter((b) => b.expectedCalvingDate && !b.actualCalvingDate && b.expectedCalvingDate >= today).length;
+    const upcomingHealthList = HEALTH_RECORDS.filter((h) => h.followUpDate && h.followUpDate >= today).map((h) => {
+      const a = ANIMALS.find((x) => x.id === h.animalId);
+      return { animalTag: a?.tagNumber || 'Unknown', issue: h.issue, followUpDate: h.followUpDate };
+    });
+    const upcomingCalvingList = BREEDING_RECORDS.filter((b) => b.expectedCalvingDate && !b.actualCalvingDate && b.expectedCalvingDate >= today).map((b) => {
+      const a = ANIMALS.find((x) => x.id === b.animalId);
+      return { animalTag: a?.tagNumber || 'Unknown', expectedCalvingDate: b.expectedCalvingDate };
+    });
     const outstanding = SALES_RECORDS.reduce((sum, s) => sum + Math.max(0, s.total - s.paidAmount), 0);
     return sendJson(res, 200, {
       todaysMilk: `${todayMilk.toFixed(1)} ${MILK_UNIT}`,
       activeHerd: ANIMALS.filter((a) => a.isActive).length,
-      upcomingReminders: upcomingHealth + upcomingCalving,
+      upcomingReminders: upcomingHealthList.length + upcomingCalvingList.length,
+      upcomingFollowUps: upcomingHealthList,
+      upcomingCalvings: upcomingCalvingList,
       outstandingBalance: user.role === 'staff' ? null : `${CURRENCY} ${outstanding.toFixed(2)}`
     });
   }
@@ -474,6 +482,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (body.expectedCalvingDate && body.expectedCalvingDate < body.serviceDate) {
         return sendJson(res, 400, { error: 'Expected calving date cannot be before service date.' });
+      }
+      if (body.actualCalvingDate && body.actualCalvingDate < body.serviceDate) {
+        return sendJson(res, 400, { error: 'Actual calving date cannot be before service date.' });
       }
       if (req.method === 'POST') {
         const rec = { id: `b${Date.now()}`, ...body };

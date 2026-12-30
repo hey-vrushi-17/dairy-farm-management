@@ -82,6 +82,14 @@ async function renderPage() {
           <div class="card"><div class="muted small">Upcoming Reminders</div><div class="stat-value">${d.upcomingReminders}</div></div>
           ${d.outstandingBalance !== null ? `<div class="card"><div class="muted small">Outstanding Balance</div><div class="stat-value">${d.outstandingBalance}</div></div>` : ''}
         </div>
+        <div class="card">
+          <h3>Upcoming Health Follow-ups</h3>
+          ${d.upcomingFollowUps && d.upcomingFollowUps.length ? d.upcomingFollowUps.map((f) => `<p class="small"><strong>${f.animalTag}</strong>: ${f.issue} &mdash; Due ${f.followUpDate}</p>`).join('') : '<p class="muted small">No upcoming health follow-ups.</p>'}
+        </div>
+        <div class="card" style="margin-top:1rem;">
+          <h3>Upcoming Expected Calvings</h3>
+          ${d.upcomingCalvings && d.upcomingCalvings.length ? d.upcomingCalvings.map((c) => `<p class="small"><strong>${c.animalTag}</strong> &mdash; Expected ${c.expectedCalvingDate}</p>`).join('') : '<p class="muted small">No upcoming expected calvings.</p>'}
+        </div>
       `;
       return;
     }
@@ -418,6 +426,9 @@ async function renderHealthPage(container, q = '', flash = null) {
 
   container.innerHTML = `
     ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
+    <div class="card" style="margin-bottom:1rem;background:#fff8e6;border-color:#f0d58c;">
+      <p class="small" style="margin:0;"><strong>Disclaimer:</strong> These records are for farm tracking only and do not substitute for professional veterinary advice.</p>
+    </div>
     ${data.upcoming.length ? `<div class="card" style="margin-bottom:1rem;"><strong>Upcoming Follow-ups:</strong> ${data.upcoming.map((u) => `${u.animalTag} (${u.issue} on ${u.followUpDate})`).join(' &bull; ')}</div>` : ''}
     <div class="toolbar">
       <input id="health-q" type="search" value="${q}" placeholder="Search animal tag, issue, or treatment..." />
@@ -425,12 +436,12 @@ async function renderHealthPage(container, q = '', flash = null) {
     </div>
     <div id="health-form-wrap" hidden></div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Animal</th><th>Issue</th><th>Treatment / Medicine</th><th>Vet</th><th>Follow-up</th><th>Outcome</th>${canEdit ? '<th></th>' : ''}</tr></thead>
+      <thead><tr><th>Date</th><th>Animal</th><th>Issue &amp; Symptoms</th><th>Treatment / Medicine</th><th>Vet</th><th>Follow-up</th><th>Outcome</th><th>Notes</th>${canEdit ? '<th></th>' : ''}</tr></thead>
       <tbody>${data.records.map((r) => `
         <tr>
-          <td>${r.date}</td><td><strong>${r.animalTag}</strong></td><td>${r.issue}</td>
+          <td>${r.date}</td><td><strong>${r.animalTag}</strong></td><td>${r.issue}${r.symptoms ? '<br><span class="muted small">' + r.symptoms + '</span>' : ''}</td>
           <td>${r.treatment || '&mdash;'} ${r.medicine ? '(' + r.medicine + ')' : ''}</td>
-          <td>${r.vet || '&mdash;'}</td><td>${r.followUpDate || '&mdash;'}</td><td>${r.outcome}</td>
+          <td>${r.vet || '&mdash;'}</td><td>${r.followUpDate || '&mdash;'}</td><td>${r.outcome}</td><td>${r.notes || '&mdash;'}</td>
           ${canEdit ? `<td><button class="btn btn-secondary small edit-health" data-id="${r.id}">Edit</button></td>` : ''}
         </tr>`).join('')}
       </tbody>
@@ -447,11 +458,13 @@ async function renderHealthPage(container, q = '', flash = null) {
           <div><label>Animal *</label><select name="animalId" required>${herd.animals.map((a) => `<option value="${a.id}" ${rec?.animalId === a.id ? 'selected' : ''}>${a.tagNumber}</option>`).join('')}</select></div>
           <div><label>Date *</label><input name="date" type="date" required value="${rec ? rec.date : new Date().toISOString().slice(0, 10)}" /></div>
           <div><label>Issue *</label><input name="issue" required value="${rec ? rec.issue : ''}" /></div>
+          <div><label>Symptoms</label><input name="symptoms" value="${rec ? (rec.symptoms || '') : ''}" /></div>
           <div><label>Treatment</label><input name="treatment" value="${rec ? rec.treatment : ''}" /></div>
           <div><label>Medicine</label><input name="medicine" value="${rec ? rec.medicine : ''}" /></div>
           <div><label>Veterinarian</label><input name="vet" value="${rec ? rec.vet : ''}" /></div>
           <div><label>Follow-up Date</label><input name="followUpDate" type="date" value="${rec ? rec.followUpDate : ''}" /></div>
           <div><label>Outcome</label><select name="outcome">${['ongoing', 'monitoring', 'recovered'].map((o) => `<option value="${o}" ${rec?.outcome === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+          <div><label>Notes</label><input name="notes" value="${rec ? (rec.notes || '') : ''}" /></div>
         </div>
         <div id="health-err" class="state-box error" hidden style="margin-top:0.75rem;padding:0.6rem;"></div>
         <div class="toolbar" style="margin-top:0.85rem;margin-bottom:0;"><button type="submit" class="btn btn-primary">Save</button><button type="button" id="cancel-health" class="btn btn-secondary">Cancel</button></div>
@@ -557,7 +570,8 @@ async function renderBreedingPage(container, q = '', flash = null) {
           <div><label>Service Date *</label><input name="serviceDate" type="date" required value="${rec ? rec.serviceDate : new Date().toISOString().slice(0, 10)}" /></div>
           <div><label>Method *</label><select name="method">${['AI', 'Natural'].map((m) => `<option value="${m}" ${rec?.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
           <div><label>Sire</label><input name="sire" value="${rec ? rec.sire : ''}" /></div>
-          <div><label>Outcome</label><select name="outcome">${['pending', 'pregnant', 'not_pregnant', 'calved'].map((o) => `<option value="${o}" ${rec?.outcome === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+          <div><label>Outcome / Pregnancy Check</label><select name="outcome">${['pending', 'pregnant', 'not_pregnant', 'calved'].map((o) => `<option value="${o}" ${rec?.outcome === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+          <div><label>Pregnancy Check Date</label><input name="pregnancyCheckDate" type="date" value="${rec ? (rec.pregnancyCheckDate || '') : ''}" /></div>
           <div><label>Expected Calving Date</label><input name="expectedCalvingDate" type="date" value="${rec ? rec.expectedCalvingDate : ''}" /></div>
           <div><label>Actual Calving Date</label><input name="actualCalvingDate" type="date" value="${rec ? rec.actualCalvingDate : ''}" /></div>
           <div><label>Calf Details</label><input name="calfDetails" placeholder="e.g., Female calf, 32 kg" value="${rec ? rec.calfDetails : ''}" /></div>
