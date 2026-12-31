@@ -11,6 +11,7 @@ const PAGE_TITLES = {
   health: 'Health & Vaccinations',
   feed: 'Feed Records',
   breeding: 'Breeding & Calving',
+  reminders: 'Reminders',
   sales: 'Milk Sales & Customers',
   expenses: 'Expenses & Income',
   reports: 'Reports',
@@ -128,6 +129,11 @@ async function renderPage() {
       return;
     }
 
+    if (state.page === 'reminders') {
+      await renderRemindersPage(container);
+      return;
+    }
+
     if (state.page === 'sales') {
       await renderSalesPage(container);
       return;
@@ -177,6 +183,7 @@ async function renderLivestockPage(container, search = '', includeInactive = fal
         ${['lactating', 'dry', 'pregnant', 'calf', 'sold', 'deceased'].map((st) => `<option value="${st}" ${status === st ? 'selected' : ''}>${st}</option>`).join('')}
       </select>
       <label class="small"><input id="herd-inactive" type="checkbox" ${includeInactive ? 'checked' : ''} /> Show inactive</label>
+      <button id="herd-reset" class="btn btn-secondary small">Reset</button>
       ${canEdit ? `<button id="add-animal-btn" class="btn btn-primary">+ Add Animal</button>` : ''}
     </div>
     <div id="animal-form-wrap" hidden></div>
@@ -214,6 +221,7 @@ async function renderLivestockPage(container, search = '', includeInactive = fal
   ['herd-search', 'herd-species', 'herd-status', 'herd-inactive'].forEach((id) => {
     document.getElementById(id).addEventListener('change', applyHerdFilters);
   });
+  document.getElementById('herd-reset').onclick = () => renderLivestockPage(container);
 
   if (canEdit) {
     document.getElementById('add-animal-btn').addEventListener('click', () => {
@@ -391,6 +399,7 @@ async function renderMilkPage(container, filters = { from: '', to: '', session: 
         <option value="morning" ${filters.session === 'morning' ? 'selected' : ''}>Morning</option>
         <option value="evening" ${filters.session === 'evening' ? 'selected' : ''}>Evening</option>
       </select>
+      <button id="milk-reset" class="btn btn-secondary small">Reset</button>
     </div>
 
     <div class="card">
@@ -423,6 +432,7 @@ async function renderMilkPage(container, filters = { from: '', to: '', session: 
   ['milk-q', 'milk-from', 'milk-to', 'milk-session'].forEach((id) => {
     document.getElementById(id).addEventListener('change', applyFilters);
   });
+  document.getElementById('milk-reset').onclick = () => renderMilkPage(container);
 
   document.getElementById('milk-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -459,6 +469,7 @@ async function renderHealthPage(container, q = '', flash = null) {
     ${data.upcoming.length ? `<div class="card" style="margin-bottom:1rem;"><strong>Upcoming Follow-ups:</strong> ${data.upcoming.map((u) => `${u.animalTag} (${u.issue} on ${u.followUpDate})`).join(' &bull; ')}</div>` : ''}
     <div class="toolbar">
       <input id="health-q" type="search" value="${q}" placeholder="Search animal tag, issue, or treatment..." />
+      <button id="health-reset" class="btn btn-secondary small">Reset</button>
       ${canEdit ? `<button id="add-health-btn" class="btn btn-primary">+ Add Health Record</button>` : ''}
     </div>
     <div id="health-form-wrap" hidden></div>
@@ -476,6 +487,7 @@ async function renderHealthPage(container, q = '', flash = null) {
   `;
 
   document.getElementById('health-q').addEventListener('change', (e) => renderHealthPage(container, e.target.value));
+  document.getElementById('health-reset').onclick = () => renderHealthPage(container);
   if (canEdit) {
     const openForm = (rec) => {
       const wrap = document.getElementById('health-form-wrap');
@@ -661,6 +673,7 @@ async function renderSalesPage(container, filters = { from: '', to: '', customer
         <option value="">All statuses</option>
         ${['paid', 'partial', 'unpaid'].map((s) => `<option value="${s}" ${filters.paymentStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
       </select>
+      <button id="sale-reset" class="btn btn-secondary small">Reset</button>
     </div>
 
     <div class="card"><div class="table-wrap"><table>
@@ -683,6 +696,7 @@ async function renderSalesPage(container, filters = { from: '', to: '', customer
     paymentStatus: document.getElementById('sale-status').value
   });
   ['sale-from', 'sale-to', 'sale-cust', 'sale-status'].forEach((id) => { document.getElementById(id).onchange = apply; });
+  document.getElementById('sale-reset').onclick = () => renderSalesPage(container);
 
   document.getElementById('new-sale-btn').onclick = () => {
     const wrap = document.getElementById('sales-form-wrap');
@@ -791,6 +805,7 @@ async function renderExpensesPage(container, filters = { from: '', to: '', categ
         <option value="">All categories</option>
         ${['Feed', 'Vet', 'Labor', 'Utilities', 'Equipment', 'Other'].map((c) => `<option value="${c}" ${filters.category === c ? 'selected' : ''}>${c}</option>`).join('')}
       </select>
+      <button id="exp-reset" class="btn btn-secondary small">Reset</button>
     </div>
     <div class="card"><div class="table-wrap"><table>
       <thead><tr><th>Date</th><th>Category</th><th>Payee</th><th>Amount</th><th>Notes</th></tr></thead>
@@ -800,6 +815,7 @@ async function renderExpensesPage(container, filters = { from: '', to: '', categ
 
   const apply = () => renderExpensesPage(container, { from: document.getElementById('exp-from').value, to: document.getElementById('exp-to').value, category: document.getElementById('exp-cat').value });
   ['exp-from', 'exp-to', 'exp-cat'].forEach((id) => { document.getElementById(id).onchange = apply; });
+  document.getElementById('exp-reset').onclick = () => renderExpensesPage(container);
   document.getElementById('exp-form').onsubmit = async (ev) => {
     ev.preventDefault();
     const res = await fetch('/api/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(Object.fromEntries(new FormData(ev.target).entries())) });
@@ -1007,6 +1023,87 @@ async function renderSettingsPage(container, flash = null) {
     }
     renderSettingsPage(container, { type: 'success', text: 'Farm settings saved.' });
   };
+}
+
+async function renderRemindersPage(container, statusFilter = 'pending', flash = null) {
+  const canEdit = state.user.role === 'owner' || state.user.role === 'manager';
+  const [data, herd] = await Promise.all([
+    fetchProtected(`/api/reminders?status=${encodeURIComponent(statusFilter)}`),
+    fetchProtected('/api/livestock?includeInactive=false')
+  ]);
+
+  container.innerHTML = `
+    ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
+    <div class="toolbar">
+      <select id="rem-status" class="role-select">
+        <option value="pending" ${statusFilter === 'pending' ? 'selected' : ''}>Pending</option>
+        <option value="completed" ${statusFilter === 'completed' ? 'selected' : ''}>Completed</option>
+        <option value="dismissed" ${statusFilter === 'dismissed' ? 'selected' : ''}>Dismissed</option>
+        <option value="" ${statusFilter === '' ? 'selected' : ''}>All</option>
+      </select>
+      ${canEdit ? `<button id="add-rem-btn" class="btn btn-primary">+ Add Reminder</button>` : ''}
+    </div>
+    <div id="rem-form-wrap" hidden></div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Due Date</th><th>Type</th><th>Animal</th><th>Title</th><th>Status</th>${canEdit ? '<th>Actions</th>' : ''}</tr></thead>
+      <tbody>
+        ${data.reminders.length === 0 ? '<tr><td colspan="6" class="muted">No reminders found.</td></tr>' : data.reminders.map((r) => `
+          <tr>
+            <td><strong>${r.dueDate}</strong> ${r.isOverdue ? '<span class="badge inactive" style="background:#fecaca;color:#991b1b;">Overdue</span>' : ''}</td>
+            <td>${r.type.replace('_', ' ')}</td>
+            <td>${r.animalTag}</td>
+            <td>${r.title}</td>
+            <td><span class="badge ${r.status === 'pending' ? '' : 'inactive'}">${r.status}</span></td>
+            ${canEdit ? `<td>
+              ${r.status === 'pending' ? `<button class="btn btn-secondary small rem-act" data-id="${r.id}" data-status="completed">Complete</button>
+              <button class="btn btn-secondary small rem-act" data-id="${r.id}" data-status="dismissed">Dismiss</button>` : ''}
+              <button class="btn btn-secondary small edit-rem" data-id="${r.id}">Edit</button>
+            </td>` : ''}
+          </tr>`).join('')}
+      </tbody>
+    </table></div></div>
+  `;
+
+  document.getElementById('rem-status').onchange = (e) => renderRemindersPage(container, e.target.value);
+
+  if (canEdit) {
+    const openForm = (rec) => {
+      const wrap = document.getElementById('rem-form-wrap');
+      wrap.hidden = false;
+      wrap.innerHTML = `<form id="rem-form" class="card" style="margin-bottom:1rem;"><h3>${rec ? 'Edit Reminder' : 'Add Reminder'}</h3>
+        <div class="form-grid">
+          <div><label>Type *</label><select name="type">${['vaccination', 'vet_followup', 'pregnancy_check', 'calving'].map((t) => `<option value="${t}" ${rec?.type === t ? 'selected' : ''}>${t.replace('_', ' ')}</option>`).join('')}</select></div>
+          <div><label>Animal</label><select name="animalId"><option value="">Herd / General</option>${herd.animals.map((a) => `<option value="${a.id}" ${rec?.animalId === a.id ? 'selected' : ''}>${a.tagNumber}</option>`).join('')}</select></div>
+          <div><label>Title *</label><input name="title" required value="${rec ? rec.title : ''}" /></div>
+          <div><label>Due Date *</label><input name="dueDate" type="date" required value="${rec ? rec.dueDate : new Date().toISOString().slice(0, 10)}" /></div>
+        </div>
+        <div id="rem-err" class="state-box error" hidden style="margin-top:0.75rem;padding:0.6rem;"></div>
+        <div class="toolbar" style="margin-top:0.85rem;margin-bottom:0;"><button type="submit" class="btn btn-primary">Save</button><button type="button" id="cancel-rem" class="btn btn-secondary">Cancel</button></div>
+      </form>`;
+      document.getElementById('cancel-rem').onclick = () => { wrap.hidden = true; };
+      document.getElementById('rem-form').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const res = await fetch(rec ? `/api/reminders/${rec.id}` : '/api/reminders', {
+          method: rec ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify(Object.fromEntries(new FormData(ev.target).entries()))
+        });
+        const out = await res.json();
+        if (!res.ok) { const err = document.getElementById('rem-err'); err.textContent = out.error; err.hidden = false; return; }
+        renderRemindersPage(container, statusFilter, { type: 'success', text: 'Reminder saved.' });
+      };
+    };
+    document.getElementById('add-rem-btn').onclick = () => openForm(null);
+    container.querySelectorAll('.edit-rem').forEach((b) => { b.onclick = () => openForm(data.reminders.find((r) => r.id === b.dataset.id)); });
+    container.querySelectorAll('.rem-act').forEach((b) => {
+      b.onclick = async () => {
+        await fetch(`/api/reminders/${b.dataset.id}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+          body: JSON.stringify({ status: b.dataset.status })
+        });
+        renderRemindersPage(container, statusFilter, { type: 'success', text: `Reminder marked ${b.dataset.status}.` });
+      };
+    });
+  }
 }
 
 document.querySelectorAll('.nav-item, .bottom-item').forEach((btn) => {

@@ -172,6 +172,12 @@ const EXPENSE_RECORDS = [
   { id: 'e2', date: '2026-12-28', category: 'Vet', amount: 650, payee: 'Dr. Mehta', notes: 'Routine checkup' }
 ];
 
+const REMINDERS = [
+  { id: 'rem1', type: 'vaccination', animalId: 'a2', title: 'FMD Booster Vaccination', dueDate: '2026-12-29', status: 'pending' },
+  { id: 'rem2', type: 'vet_followup', animalId: 'a1', title: 'Hoof & Udder Follow-up', dueDate: '2027-01-10', status: 'pending' },
+  { id: 'rem3', type: 'calving', animalId: 'a2', title: 'Expected Calving — Gauri', dueDate: '2027-02-18', status: 'pending' }
+];
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -946,6 +952,56 @@ const server = http.createServer(async (req, res) => {
       }
       target.updatedAt = new Date().toISOString();
       return sendJson(res, 200, { user: sanitizeUser(target) });
+    } catch {
+      return sendJson(res, 400, { error: 'Invalid request body.' });
+    }
+  }
+
+  // Reminders API
+  if (pathname === '/api/reminders' && req.method === 'GET') {
+    const user = requireRole(req, res, ['owner', 'manager', 'staff']);
+    if (!user) return;
+    const status = url.searchParams.get('status') || '';
+    const today = new Date().toISOString().slice(0, 10);
+    const list = REMINDERS
+      .filter((r) => !status || r.status === status)
+      .map((r) => {
+        const a = ANIMALS.find((x) => x.id === r.animalId);
+        return {
+          ...r,
+          animalTag: a ? a.tagNumber : 'Herd',
+          isOverdue: r.status === 'pending' && r.dueDate < today
+        };
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    return sendJson(res, 200, { reminders: list });
+  }
+
+  if ((pathname === '/api/reminders' && req.method === 'POST') || (pathname.startsWith('/api/reminders/') && req.method === 'PUT')) {
+    const user = requireRole(req, res, ['owner', 'manager']);
+    if (!user) return;
+    try {
+      const body = await readBody(req);
+      if (req.method === 'POST') {
+        if (!body.title || !body.dueDate || !body.type) {
+          return sendJson(res, 400, { error: 'Title, type, and due date are required.' });
+        }
+        const rem = {
+          id: `rem${Date.now()}`,
+          type: body.type,
+          animalId: body.animalId || '',
+          title: body.title.trim(),
+          dueDate: body.dueDate,
+          status: 'pending'
+        };
+        REMINDERS.unshift(rem);
+        return sendJson(res, 201, { reminder: rem });
+      }
+      const id = pathname.split('/')[3];
+      const idx = REMINDERS.findIndex((r) => r.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Reminder not found.' });
+      REMINDERS[idx] = { ...REMINDERS[idx], ...body };
+      return sendJson(res, 200, { reminder: REMINDERS[idx] });
     } catch {
       return sendJson(res, 400, { error: 'Invalid request body.' });
     }
