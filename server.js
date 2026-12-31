@@ -149,7 +149,9 @@ const CURRENCY = 'INR';
 const FARM_SETTINGS = {
   'farm-1': {
     farmName: 'DairySphere Farm',
-    location: 'Local Dairy',
+    address: 'Local Dairy Road',
+    phone: '9876500001',
+    email: 'contact@dairysphere.local',
     currency: 'INR',
     milkUnit: 'L',
     timeZone: 'Asia/Kolkata'
@@ -352,12 +354,21 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const farmId = admin.farmId || 'farm-1';
       const current = FARM_SETTINGS[farmId] || FARM_SETTINGS['farm-1'];
+      const farmName = (body.farmName || '').trim();
+      const currency = (body.currency || '').trim();
+      const milkUnit = (body.milkUnit || '').trim();
+      const timeZone = (body.timeZone || '').trim();
+      if (!farmName || !currency || !milkUnit || !timeZone) {
+        return sendJson(res, 400, { error: 'Farm name, currency, milk unit, and time zone are required.' });
+      }
       FARM_SETTINGS[farmId] = {
-        farmName: (body.farmName || current.farmName).trim(),
-        location: (body.location || current.location).trim(),
-        currency: (body.currency || current.currency).trim(),
-        milkUnit: (body.milkUnit || current.milkUnit).trim(),
-        timeZone: (body.timeZone || current.timeZone).trim()
+        farmName,
+        address: (body.address || '').trim(),
+        phone: (body.phone || '').trim(),
+        email: (body.email || '').trim(),
+        currency,
+        milkUnit,
+        timeZone
       };
       return sendJson(res, 200, { settings: FARM_SETTINGS[farmId] });
     } catch {
@@ -384,6 +395,12 @@ const server = http.createServer(async (req, res) => {
     ANIMALS.filter((a) => a.isActive).forEach((a) => {
       animalsByStatus[a.status] = (animalsByStatus[a.status] || 0) + 1;
     });
+    const recentActivity = [
+      ...MILK_LOGS.slice(0, 3).map((m) => ({ date: m.date, text: `Milk logged: ${m.quantity} ${MILK_UNIT} (${m.session})` })),
+      ...HEALTH_RECORDS.slice(0, 2).map((h) => ({ date: h.date, text: `Health: ${h.issue} (${h.outcome})` })),
+      ...SALES_RECORDS.slice(0, 2).map((s) => ({ date: s.saleDate, text: `Sale: ${s.item} — ${CURRENCY} ${s.total} (${s.paymentStatus})` }))
+    ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+
     return sendJson(res, 200, {
       todaysMilk: `${todayMilk.toFixed(1)} ${MILK_UNIT}`,
       activeHerd: ANIMALS.filter((a) => a.isActive).length,
@@ -391,6 +408,7 @@ const server = http.createServer(async (req, res) => {
       upcomingReminders: upcomingHealthList.length + upcomingCalvingList.length,
       upcomingFollowUps: upcomingHealthList,
       upcomingCalvings: upcomingCalvingList,
+      recentActivity,
       outstandingBalance: user.role === 'staff' ? null : `${CURRENCY} ${outstanding.toFixed(2)}`
     });
   }
@@ -997,9 +1015,11 @@ const server = http.createServer(async (req, res) => {
     const id = pathname.split('/')[3];
     const animal = ANIMALS.find((a) => a.id === id);
     if (!animal) return sendJson(res, 404, { error: 'Animal not found.' });
+    const baseHistory = ANIMAL_HISTORY[id] || { milk: [], health: [], breeding: [] };
+    const feed = FEED_RECORDS.filter((f) => f.animalId === id || f.target.includes(animal.tagNumber));
     return sendJson(res, 200, {
       animal,
-      history: ANIMAL_HISTORY[id] || { milk: [], health: [], breeding: [] }
+      history: { ...baseHistory, feed }
     });
   }
 

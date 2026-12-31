@@ -14,7 +14,8 @@ const PAGE_TITLES = {
   sales: 'Milk Sales & Customers',
   expenses: 'Expenses & Income',
   reports: 'Reports',
-  users: 'User Management'
+  users: 'User Management',
+  settings: 'Farm Settings'
 };
 
 const STATIC_SAMPLE_PAGES = {};
@@ -94,6 +95,10 @@ async function renderPage() {
           <h3>Upcoming Expected Calvings</h3>
           ${d.upcomingCalvings && d.upcomingCalvings.length ? d.upcomingCalvings.map((c) => `<p class="small"><strong>${c.animalTag}</strong> &mdash; Expected ${c.expectedCalvingDate}</p>`).join('') : '<p class="muted small">No upcoming expected calvings.</p>'}
         </div>
+        <div class="card" style="margin-top:1rem;">
+          <h3>Recent Activity</h3>
+          ${d.recentActivity && d.recentActivity.length ? d.recentActivity.map((a) => `<p class="small"><strong>${a.date}</strong>: ${a.text}</p>`).join('') : '<p class="muted small">No recent activity recorded.</p>'}
+        </div>
       `;
       return;
     }
@@ -140,6 +145,11 @@ async function renderPage() {
 
     if (state.page === 'users') {
       await renderUsersPage(container);
+      return;
+    }
+
+    if (state.page === 'settings') {
+      await renderSettingsPage(container);
       return;
     }
 
@@ -302,20 +312,33 @@ function showAnimalForm(container, animal, search, includeInactive) {
 
 async function renderAnimalProfile(container, id, search, includeInactive) {
   const { animal, history } = await fetchProtected(`/api/livestock/${id}`);
+  const canEdit = state.user.role === 'owner' || state.user.role === 'manager';
   container.innerHTML = `
-    <div class="toolbar"><button id="back-to-herd" class="btn btn-secondary">&larr; Back to Livestock</button></div>
+    <div class="toolbar">
+      <button id="back-to-herd" class="btn btn-secondary">&larr; Back to Livestock</button>
+      <button id="prof-add-milk" class="btn btn-primary">+ Log Milk</button>
+      ${canEdit ? `<button id="prof-add-health" class="btn btn-secondary">+ Add Health</button>` : ''}
+      <button id="prof-add-feed" class="btn btn-secondary">+ Log Feed</button>
+    </div>
+    <div id="prof-quick-form" hidden></div>
     <div class="card" style="margin-bottom:1rem;">
       <h2>${animal.tagNumber} ${animal.name ? '— ' + animal.name : ''}</h2>
       <p class="muted">Species: ${animal.species || 'cow'} &bull; Breed: ${animal.breed || 'N/A'} &bull; Sex: ${animal.sex} &bull; DOB: ${animal.birthDate || 'N/A'} &bull; Status: <strong>${animal.status}</strong></p>
       ${animal.notes ? `<p><strong>Notes:</strong> ${animal.notes}</p>` : ''}
     </div>
     <div class="stats-grid">
-      <div class="card"><h3>Milk History</h3>${history.milk.length ? history.milk.map((m) => `<p class="small">${m.date} (${m.session}): <strong>${m.qty}</strong></p>`).join('') : '<p class="muted small">No milk records.</p>'}</div>
+      <div class="card"><h3>Milk Production</h3>${history.milk.length ? history.milk.map((m) => `<p class="small">${m.date} (${m.session}): <strong>${m.qty}</strong></p>`).join('') : '<p class="muted small">No milk records.</p>'}</div>
       <div class="card"><h3>Health History</h3>${history.health.length ? history.health.map((h) => `<p class="small">${h.date} (${h.type}): ${h.notes}</p>`).join('') : '<p class="muted small">No health records.</p>'}</div>
       <div class="card"><h3>Breeding &amp; Calving</h3>${history.breeding.length ? history.breeding.map((b) => `<p class="small">${b.date} (${b.status}): ${b.notes}</p>`).join('') : '<p class="muted small">No breeding records.</p>'}</div>
+      <div class="card"><h3>Feed History</h3>${history.feed && history.feed.length ? history.feed.map((f) => `<p class="small">${f.date}: <strong>${f.feedType}</strong> (${f.quantity} ${f.unit || 'kg'})</p>`).join('') : '<p class="muted small">No feed records.</p>'}</div>
     </div>
   `;
   document.getElementById('back-to-herd').addEventListener('click', () => renderLivestockPage(container, search, includeInactive));
+  document.getElementById('prof-add-milk').onclick = () => { state.page = 'milk'; renderPage(); };
+  document.getElementById('prof-add-feed').onclick = () => { state.page = 'feed'; renderPage(); };
+  if (canEdit) {
+    document.getElementById('prof-add-health').onclick = () => { state.page = 'health'; renderPage(); };
+  }
 }
 
 async function renderMilkPage(container, filters = { from: '', to: '', session: '', q: '' }, flash = null) {
@@ -946,6 +969,44 @@ async function renderUsersPage(container, filters = { q: '', role: '', status: '
       document.getElementById('back-users').onclick = () => renderUsersPage(container, filters);
     };
   });
+}
+
+async function renderSettingsPage(container, flash = null) {
+  const { settings } = await fetchProtected('/api/settings');
+  container.innerHTML = `
+    ${flash ? `<div class="state-box ${flash.type}" style="padding:0.75rem;margin-bottom:1rem;">${flash.text}</div>` : ''}
+    <form id="settings-form" class="card">
+      <h3>Farm Configuration</h3>
+      <div class="form-grid">
+        <div><label>Farm Name *</label><input name="farmName" required value="${settings.farmName}" /></div>
+        <div><label>Address</label><input name="address" value="${settings.address || ''}" /></div>
+        <div><label>Phone</label><input name="phone" value="${settings.phone || ''}" /></div>
+        <div><label>Email</label><input name="email" type="email" value="${settings.email || ''}" /></div>
+        <div><label>Currency *</label><select name="currency">${['INR', 'USD', 'EUR', 'GBP'].map((c) => `<option value="${c}" ${settings.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        <div><label>Milk Measurement Unit *</label><select name="milkUnit">${['L', 'gal', 'kg'].map((u) => `<option value="${u}" ${settings.milkUnit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+        <div><label>Time Zone *</label><input name="timeZone" required value="${settings.timeZone}" /></div>
+      </div>
+      <div id="settings-err" class="state-box error" hidden style="margin-top:0.75rem;padding:0.6rem;"></div>
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Settings</button>
+    </form>
+  `;
+  document.getElementById('settings-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const res = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(Object.fromEntries(new FormData(ev.target).entries()))
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      const err = document.getElementById('settings-err');
+      err.textContent = out.error || 'Could not save settings.';
+      err.hidden = false;
+      return;
+    }
+    renderSettingsPage(container, { type: 'success', text: 'Farm settings saved.' });
+  };
 }
 
 document.querySelectorAll('.nav-item, .bottom-item').forEach((btn) => {

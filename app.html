@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DairySphere — Farm Management</title>
   <link rel="stylesheet" href="app.css" />
 </head>
+
 <body>
   <!-- Login Screen -->
   <div id="login-screen" class="login-screen" hidden>
@@ -39,7 +41,7 @@
         <span class="brand">DairySphere</span>
         <span class="role-badge" id="role-badge">Owner</span>
       </div>
-      
+
       <nav class="nav-list" id="nav-list">
         <button class="nav-item active" data-page="dashboard">Dashboard</button>
         <button class="nav-item" data-page="livestock">Livestock</button>
@@ -51,6 +53,7 @@
         <button class="nav-item" data-page="expenses" data-roles="owner,manager">Expenses</button>
         <button class="nav-item" data-page="reports" data-roles="owner">Reports</button>
         <button class="nav-item" data-page="users" data-roles="owner">Users</button>
+        <button class="nav-item" data-page="settings" data-roles="owner">Farm Settings</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -90,4 +93,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>
