@@ -5,6 +5,8 @@ const PRODUCTS = [
     name: '[Product 1 — Whole Cow Milk]',
     size: '[500 ml / 1 L]',
     price: '[Price]',
+    ingredients: '[100% Cow Milk]',
+    availability: '[Available]',
     storage: '[Keep refrigerated at X°C. Use within X days.]',
     description: '[Short description of this milk product.]'
   },
@@ -13,6 +15,8 @@ const PRODUCTS = [
     name: '[Product 2 — Buffalo Milk]',
     size: '[500 ml / 1 L]',
     price: '[Price]',
+    ingredients: '[100% Buffalo Milk]',
+    availability: '[Available]',
     storage: '[Keep refrigerated at X°C. Use within X days.]',
     description: '[Short description of this milk product.]'
   },
@@ -21,6 +25,8 @@ const PRODUCTS = [
     name: '[Product 3 — Curd / Paneer / Ghee]',
     size: '[250 g / 500 g]',
     price: '[Price]',
+    ingredients: '',
+    availability: '[Available]',
     storage: '[Keep refrigerated at X°C.]',
     description: '[Short description of this dairy product.]'
   }
@@ -42,7 +48,7 @@ function renderProductCards() {
         <p style="margin:0;"><strong>Storage:</strong> ${p.storage}</p>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
-        <button type="button" class="btn toggle-details" data-id="${p.id}" style="margin-top:0;background:#fff;color:#1b4332;border:1px solid #d9e2ec;">View Details</button>
+        <a href="product-details.html?id=${p.id}" class="btn" style="margin-top:0;background:#fff;color:#1b4332;border:1px solid #d9e2ec;">View Details</a>
         <a href="contact.html" class="btn" style="margin-top:0;">Ask About Ordering</a>
       </div>
     </article>

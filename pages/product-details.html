@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[Farm Name] — Product Details</title>
+  <link rel="stylesheet" href="../styles/site.css" />
+</head>
+<body>
+  <div id="shared-header"></div>
+  <main class="section">
+    <div class="container">
+      <p style="margin-top:0;"><a href="products.html" style="color:#2d6a4f;font-weight:600;text-decoration:none;">&larr; Back to Milk Products</a></p>
+      <div id="product-detail-container"></div>
+    </div>
+  </main>
+  <div id="shared-footer"></div>
+  <script src="../components/layout.js"></script>
+  <script src="../components/products.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById('product-detail-container');
+      const id = new URLSearchParams(window.location.search).get('id');
+      const product = typeof PRODUCTS !== 'undefined' ? PRODUCTS.find((p) => p.id === id) : null;
+
+      if (!product) {
+        container.innerHTML = `
+          <div class="card">
+            <h1>Product Not Found</h1>
+            <p>Sorry, we couldn't find the milk product you requested.</p>
+            <a href="products.html" class="btn">Back to Milk Products</a>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="photo-placeholder" style="min-height:180px;margin-bottom:1rem;" aria-label="Product image placeholder">
+            [Product Image]
+          </div>
+          <h1>${product.name}</h1>
+          <p>${product.description}</p>
+          <p><strong>Package Size:</strong> ${product.size}</p>
+          <p><strong>Price:</strong> ${product.price}</p>
+          ${product.ingredients ? `<p><strong>Ingredients:</strong> ${product.ingredients}</p>` : ''}
+          <p><strong>Storage Instructions:</strong> ${product.storage}</p>
+          <p><strong>Availability:</strong> ${product.availability}</p>
+          <a href="contact.html" class="btn">Ask About Ordering</a>
+        </div>
+      `;
+    })();
+  </script>
+</body>
+</html>
