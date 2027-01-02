@@ -3,225 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[Farm Name] — Local Dairy Farm</title>
+  <title>DairyFlow — A clearer view of your dairy farm</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#home" class="brand">[Farm Name]</a>
-      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-      <nav class="site-nav" id="site-nav">
-        <a href="#home">Home</a>
-        <a href="#products">Milk Products</a>
-        <a href="#about">About the Farm</a>
-        <a href="#quality">Quality &amp; Handling</a>
-        <a href="#delivery">Delivery &amp; Ordering</a>
-        <a href="#faq">FAQ</a>
-        <a href="#contact" class="nav-cta">Contact</a>
+      <a href="#top" class="brand" aria-label="DairyFlow Home">
+        <svg class="brand-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+        <span>DairyFlow</span>
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#about">About</a>
+        <a href="/app.html" class="nav-cta">Sign In</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <!-- Home / Hero -->
-    <section id="home" class="hero">
-      <div class="container">
-        <p class="eyebrow">Local Dairy Farm &bull; [City / Area]</p>
-        <h1>Fresh Milk From [Farm Name]</h1>
-        <p class="lead">
-          [Short 1–2 sentence introduction about your farm and dairy manager.]
-        </p>
-        <div class="hero-actions">
-          <a href="#delivery" class="btn btn-primary">Order or Inquire</a>
-          <a href="#products" class="btn btn-secondary">View Milk Products</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Milk Products -->
-    <section id="products" class="section">
-      <div class="container">
-        <h2>Milk Products</h2>
-        <p class="section-intro">
-          Replace the placeholders below with your farm's actual products, package sizes, and prices.
-        </p>
-
-        <div class="grid">
-          <article class="card">
-            <h3>[Product 1 Name — e.g., Fresh Cow Milk]</h3>
-            <p class="meta">Size: [e.g., 500 ml / 1 L] &bull; Price: [Price]</p>
-            <p>[Short description of this milk product.]</p>
-            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
-            <a href="#delivery" class="card-link" data-product="[Product 1 Name]">Inquire about this product &rarr;</a>
-          </article>
-
-          <article class="card">
-            <h3>[Product 2 Name — e.g., Fresh Buffalo Milk]</h3>
-            <p class="meta">Size: [e.g., 500 ml / 1 L] &bull; Price: [Price]</p>
-            <p>[Short description of this milk product.]</p>
-            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
-            <a href="#delivery" class="card-link" data-product="[Product 2 Name]">Inquire about this product &rarr;</a>
-          </article>
-
-          <article class="card">
-            <h3>[Product 3 Name — e.g., Curd / Ghee / Paneer]</h3>
-            <p class="meta">Size: [e.g., 250 g / 500 g] &bull; Price: [Price]</p>
-            <p>[Short description of this dairy product.]</p>
-            <p class="storage"><strong>Storage:</strong> [e.g., Keep refrigerated at X°C. Use within X days.]</p>
-            <a href="#delivery" class="card-link" data-product="[Product 3 Name]">Inquire about this product &rarr;</a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- About the Farm -->
-    <section id="about" class="section section-alt">
-      <div class="container two-col">
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
         <div>
-          <h2>About the Farm</h2>
-          <p>
-            <strong>Dairy Manager:</strong> [Manager Name]
+          <span class="pill-badge">Dairy Farm Management</span>
+          <h1>A clearer view of your dairy farm.</h1>
+          <p class="lead">
+            Manage animals, daily milk production, health records, and farm finances in one calm, organized workspace built for phones and computers.
           </p>
-          <p>
-            [Add your farm's story, year founded, cattle breeds, and how the animals are cared for.]
-          </p>
+          <div class="hero-actions">
+            <a href="/app.html" class="btn btn-primary">Get Started</a>
+            <a href="#features" class="btn btn-secondary">Explore Features</a>
+          </div>
         </div>
-        <div class="info-box">
-          <h3>Farm Details</h3>
-          <ul>
-            <li><strong>Location:</strong> [Farm Address]</li>
-            <li><strong>Business Hours:</strong> [e.g., Mon–Sun, 6:00 AM – 8:00 PM]</li>
-            <li><strong>Visiting Hours:</strong> [Visiting Hours or "By appointment"]</li>
-          </ul>
+
+        <!-- Product Preview Card -->
+        <div class="preview-card" aria-label="DairyFlow dashboard preview">
+          <div class="preview-header">
+            <span>DairyFlow &bull; Today</span>
+            <span class="preview-pill">Live Workspace</span>
+          </div>
+
+          <div class="preview-stats">
+            <div class="preview-stat">
+              <span class="stat-label">Milk Collected Today</span>
+              <strong class="stat-num">184.5 L</strong>
+            </div>
+            <div class="preview-stat">
+              <span class="stat-label">Active Herd</span>
+              <strong class="stat-num">28</strong>
+            </div>
+          </div>
+
+          <div class="preview-chart" aria-hidden="true">
+            <div class="chart-title">7-Day Milk Trend</div>
+            <div class="chart-bars">
+              <span style="height:58%"></span>
+              <span style="height:72%"></span>
+              <span style="height:64%"></span>
+              <span style="height:82%"></span>
+              <span style="height:76%"></span>
+              <span style="height:90%"></span>
+              <span class="bar-today" style="height:95%"></span>
+            </div>
+          </div>
+
+          <div class="preview-reminders">
+            <div class="rem-row"><span class="rem-dot"></span><span>FMD Booster &bull; COW-104</span></div>
+            <div class="rem-row"><span class="rem-dot"></span><span>Expected Calving &bull; Feb 18</span></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Quality & Handling -->
-    <section id="quality" class="section">
+    <!-- Trust Strip -->
+    <section class="trust-strip" aria-label="Core capabilities">
+      <div class="container trust-inner">
+        <span>Livestock records</span>
+        <span>Milk tracking</span>
+        <span>Animal health</span>
+        <span>Farm finances</span>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
       <div class="container">
-        <h2>Quality &amp; Handling</h2>
-        <div class="grid">
+        <h2>Everything you need in one place</h2>
+        <p class="section-intro">Simple, reliable tools for daily barn work and office oversight.</p>
+        <div class="grid four-col">
+          <article class="card">
+            <div class="icon-wrap" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h8"/></svg>
+            </div>
+            <h3>Livestock</h3>
+            <p>Keep tag numbers, breeds, status, and full animal history organized.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-wrap" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2h8l1 5v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7l1-5Z"/><path d="M7 10h10"/></svg>
+            </div>
+            <h3>Milk Production</h3>
+            <p>Log morning and evening yields by animal or group with instant totals.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-wrap" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+            </div>
+            <h3>Animal Health</h3>
+            <p>Track treatments, vaccinations, and upcoming vet follow-up reminders.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon-wrap" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>
+            </div>
+            <h3>Sales &amp; Expenses</h3>
+            <p>Record customer deliveries, unpaid balances, feed costs, and expenses.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="section section-alt">
+      <div class="container">
+        <h2>How it works</h2>
+        <div class="grid three-col">
           <div class="card">
-            <h3>Milking &amp; Hygiene</h3>
-            <p>[Describe your actual milking and cleaning practices.]</p>
+            <span class="step-num">1</span>
+            <h3>Add your herd</h3>
+            <p>Enter your cows, buffaloes, and calves with tag numbers and current status.</p>
           </div>
           <div class="card">
-            <h3>Chilling &amp; Storage</h3>
-            <p>[Describe how milk is chilled and stored before delivery.]</p>
+            <span class="step-num">2</span>
+            <h3>Record daily activity</h3>
+            <p>Log milking sessions, feed, health events, and sales from any phone.</p>
           </div>
           <div class="card">
-            <h3>Verified Registrations</h3>
-            <p>[List any verified food safety registrations or certifications, or remove if not applicable.]</p>
+            <span class="step-num">3</span>
+            <h3>Review farm performance</h3>
+            <p>Check daily totals, upcoming reminders, and date-range financial reports.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Delivery & Ordering -->
-    <section id="delivery" class="section section-alt">
-      <div class="container two-col">
+    <!-- Closing CTA -->
+    <section id="about" class="section cta-band">
+      <div class="container cta-inner">
         <div>
-          <h2>Delivery &amp; Ordering</h2>
-          <p><strong>Delivery Areas:</strong> [List neighborhoods / pin codes covered]</p>
-          <p><strong>Delivery Timings:</strong> [e.g., Morning 6:00 AM – 8:30 AM]</p>
-          <p><strong>How Confirmation Works:</strong></p>
-          <ol class="steps">
-            <li>Fill out your order or inquiry details in the form.</li>
-            <li>Send the details to the farm via phone, WhatsApp, or email (or copy your summary below).</li>
-            <li>The dairy manager ([Manager Name]) will confirm availability, price, and delivery time directly with you.</li>
-          </ol>
-          <p class="notice">
-            <strong>Note:</strong> This website is not yet connected to a live ordering backend. Submitting the form prepares your order summary so you can copy or send it directly—it does not automatically place an order.
-          </p>
+          <h2>Spend less time chasing records.</h2>
+          <p class="muted">Sign in to DairyFlow to manage your herd, milk logs, and farm finances.</p>
         </div>
-
-        <form id="order-form" class="form-card" novalidate>
-          <h3>Ask About or Order Milk</h3>
-
-          <label for="customer-name">Customer Name *</label>
-          <input id="customer-name" name="customerName" type="text" required placeholder="Your full name" />
-
-          <label for="contact-info">Phone or Email *</label>
-          <input id="contact-info" name="contactInfo" type="text" required placeholder="Phone number or email address" />
-
-          <label for="product">Product *</label>
-          <select id="product" name="product" required>
-            <option value="">Select a product</option>
-            <option value="[Product 1 Name]">[Product 1 Name]</option>
-            <option value="[Product 2 Name]">[Product 2 Name]</option>
-            <option value="[Product 3 Name]">[Product 3 Name]</option>
-            <option value="General Inquiry">General Inquiry</option>
-          </select>
-
-          <label for="quantity">Quantity *</label>
-          <input id="quantity" name="quantity" type="text" required placeholder="e.g., 1 L daily, or 2 packs" />
-
-          <label for="delivery-area">Delivery Area *</label>
-          <input id="delivery-area" name="deliveryArea" type="text" required placeholder="Neighborhood / street / pin code" />
-
-          <label for="message">Message</label>
-          <textarea id="message" name="message" rows="3" placeholder="Preferred delivery time, questions, or notes"></textarea>
-
-          <button type="submit" class="btn btn-primary full-width">Prepare Order Summary</button>
-
-          <div id="form-output" class="form-output" aria-live="polite" hidden></div>
-        </form>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="section">
-      <div class="container">
-        <h2>Frequently Asked Questions</h2>
-        <div class="faq-list">
-          <details>
-            <summary>How do I start or pause daily milk delivery?</summary>
-            <p>[Add your farm's instructions for starting, pausing, or changing a delivery.]</p>
-          </details>
-          <details>
-            <summary>How should I store the milk?</summary>
-            <p>[Add your farm's exact storage temperature and shelf-life instructions.]</p>
-          </details>
-          <details>
-            <summary>What payment methods do you accept?</summary>
-            <p>[List your accepted payment methods, e.g., cash, UPI, monthly billing.]</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contact -->
-    <section id="contact" class="section section-alt">
-      <div class="container">
-        <h2>Contact Us</h2>
-        <div class="grid">
-          <div class="card">
-            <h3>Phone &amp; WhatsApp</h3>
-            <p><strong>Phone:</strong> [Phone Number]</p>
-            <p><strong>WhatsApp:</strong> [WhatsApp Number]</p>
-          </div>
-          <div class="card">
-            <h3>Email</h3>
-            <p><strong>Email:</strong> [Email Address]</p>
-            <p><strong>Hours:</strong> [Business Hours]</p>
-          </div>
-          <div class="card">
-            <h3>Farm Address</h3>
-            <p>[Full Farm Address]</p>
-          </div>
-        </div>
+        <a href="/app.html" class="btn btn-primary">Get Started</a>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>&copy; <span id="year"></span> [Farm Name]. Managed by [Manager Name].</p>
+    <div class="container footer-inner">
+      <p><strong>DairyFlow</strong> &bull; contact@dairysphere.local</p>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#about">About</a>
+        <a href="/app.html">Sign In</a>
+      </div>
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script>
+    const toggle = document.querySelector('.nav-toggle');
+    const nav = document.getElementById('site-nav');
+    if (toggle && nav) {
+      toggle.addEventListener('click', () => {
+        const open = nav.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+    }
+  </script>
 </body>
 </html>

@@ -100,7 +100,20 @@ async function renderPage() {
           <h3>Recent Activity</h3>
           ${d.recentActivity && d.recentActivity.length ? d.recentActivity.map((a) => `<p class="small"><strong>${a.date}</strong>: ${a.text}</p>`).join('') : '<p class="muted small">No recent activity recorded.</p>'}
         </div>
+        <div class="card" style="margin-top:1rem;">
+          <h3>All Management Modules</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            ${Object.entries(PAGE_TITLES).filter(([k]) => k !== 'dashboard').map(([k, label]) => {
+              const navBtn = document.querySelector(`.nav-item[data-page="${k}"]`);
+              if (navBtn && navBtn.hidden) return '';
+              return `<button class="btn btn-secondary small dash-jump" data-page="${k}">${label}</button>`;
+            }).join('')}
+          </div>
+        </div>
       `;
+      container.querySelectorAll('.dash-jump').forEach((b) => {
+        b.onclick = () => { state.page = b.dataset.page; renderPage(); };
+      });
       return;
     }
 
@@ -857,6 +870,12 @@ async function renderReportsPage(container, filters = { from: '', to: '' }) {
       <div class="card">
         <h3>Milk by Animal</h3>
         ${r.milk.byAnimal.length ? r.milk.byAnimal.map((a) => `<p class="small">${a.animal}: <strong>${a.qty} ${r.unit}</strong></p>`).join('') : '<p class="muted small">No milk records in this date range.</p>'}
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem;">
+      <h3>Export Farm Records (CSV)</h3>
+      <div class="toolbar" style="margin-bottom:0;">
+        ${['animals', 'milk', 'health', 'breeding', 'sales', 'expenses'].map((t) => `<a class="btn btn-secondary small" href="/api/export?type=${t}" download="dairysphere-${t}.csv" style="text-decoration:none;">Export ${t}</a>`).join('')}
       </div>
     </div>
   `;

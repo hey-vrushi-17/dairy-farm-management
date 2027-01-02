@@ -3,6 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+// Load .env if present
+const envPath = path.join(__dirname, '.env');
+if (fs.existsSync(envPath)) {
+  fs.readFileSync(envPath, 'utf8').split(/\r?\n/).forEach((line) => {
+    const match = line.match(/^([^#=]+)=(.*)$/);
+    if (match && !process.env[match[1].trim()]) {
+      process.env[match[1].trim()] = match[2].trim();
+    }
+  });
+}
+
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 
@@ -296,25 +307,36 @@ const server = http.createServer(async (req, res) => {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const redirectUri = process.env.GOOGLE_REDIRECT_URI || `http://${req.headers.host}/api/auth/google/callback`;
     if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
-      res.writeHead(302, { Location: '/?error=Google+sign-in+requires+GOOGLE_CLIENT_ID+and+GOOGLE_CLIENT_SECRET+in+environment+variables.' });
+      res.writeHead(302, { Location: '/app.html?error=To+sign+in+with+your+own+Google+account,+add+GOOGLE_CLIENT_ID+and+GOOGLE_CLIENT_SECRET+to+.env' });
       return res.end();
     }
+
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     authUrl.searchParams.set('client_id', clientId);
     authUrl.searchParams.set('redirect_uri', redirectUri);
     authUrl.searchParams.set('response_type', 'code');
     authUrl.searchParams.set('scope', 'openid email profile');
+    authUrl.searchParams.set('prompt', 'select_account');
     res.writeHead(302, { Location: authUrl.toString() });
     return res.end();
   }
 
   if (pathname === '/api/auth/google/callback' && req.method === 'GET') {
+    const oauthError = url.searchParams.get('error');
+    if (oauthError === 'access_denied') {
+      res.writeHead(302, { Location: '/app.html?error=Google+sign-in+was+cancelled.' });
+      return res.end();
+    }
+    if (oauthError) {
+      res.writeHead(302, { Location: `/app.html?error=${encodeURIComponent('Google sign-in error: ' + oauthError)}` });
+      return res.end();
+    }
     const code = url.searchParams.get('code');
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const redirectUri = process.env.GOOGLE_REDIRECT_URI || `http://${req.headers.host}/api/auth/google/callback`;
     if (!code || !clientId || !clientSecret) {
-      res.writeHead(302, { Location: '/?error=Google+sign-in+failed+or+not+configured.' });
+      res.writeHead(302, { Location: '/app.html?error=Google+sign-in+failed+or+not+configured.' });
       return res.end();
     }
     try {
@@ -329,18 +351,44 @@ const server = http.createServer(async (req, res) => {
       });
       const profile = await profileRes.json();
       const email = (profile.email || '').toLowerCase();
-      const user = USERS.find((u) => u.username === email && u.isActive);
+      if (!email) {
+        res.writeHead(302, { Location: '/app.html?error=Could+not+read+email+from+Google+account.' });
+        return res.end();
+      }
+      let user = USERS.find((u) => u.username === email);
       if (!user) {
-        res.writeHead(302, { Location: '/?error=No+active+farm+account+found+for+this+Google+email.' });
+        const now = new Date().toISOString();
+        user = {
+          id: `u${Date.now()}`,
+          farmId: 'farm-1',
+          username: email,
+          fullName: profile.name || email.split('@')[0],
+          avatarUrl: profile.picture || '',
+          phone: '',
+          role: 'staff',
+          isActive: true,
+          notes: 'Signed in with Google',
+          createdAt: now,
+          updatedAt: now,
+          passwordHash: hashPassword(crypto.randomBytes(16).toString('hex'))
+        };
+        USERS.push(user);
+      } else {
+        user.fullName = profile.name || user.fullName;
+        user.avatarUrl = profile.picture || user.avatarUrl || '';
+        user.updatedAt = new Date().toISOString();
+      }
+      if (!user.isActive) {
+        res.writeHead(302, { Location: '/app.html?error=Your+account+is+inactive.' });
         return res.end();
       }
       const sid = crypto.randomBytes(32).toString('hex');
       const sessionUser = { id: user.id, username: user.username, fullName: user.fullName, role: user.role };
       sessions.set(sid, { user: sessionUser, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
-      res.writeHead(302, { Location: '/', 'Set-Cookie': `sid=${sid}; HttpOnly; Path=/; SameSite=Lax` });
+      res.writeHead(302, { Location: '/app.html', 'Set-Cookie': `sid=${sid}; HttpOnly; Path=/; SameSite=Lax` });
       return res.end();
     } catch {
-      res.writeHead(302, { Location: '/?error=Google+authentication+error.' });
+      res.writeHead(302, { Location: '/app.html?error=Google+authentication+error.' });
       return res.end();
     }
   }
@@ -1007,6 +1055,56 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Admin-only CSV Export API
+  if (pathname === '/api/export' && req.method === 'GET') {
+    const admin = requireRole(req, res, ['owner']);
+    if (!admin) return;
+    const type = (url.searchParams.get('type') || '').trim().toLowerCase();
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const toCsv = (headers, rows) => [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+
+    let csv = '';
+    if (type === 'animals') {
+      csv = toCsv(['Tag Number', 'Name', 'Species', 'Breed', 'Sex', 'Birth Date', 'Status', 'Active', 'Notes'],
+        ANIMALS.map((a) => [a.tagNumber, a.name, a.species, a.breed, a.sex, a.birthDate, a.status, a.isActive ? 'Yes' : 'No', a.notes]));
+    } else if (type === 'milk') {
+      csv = toCsv(['Date', 'Session', 'Animal/Group', `Quantity (${MILK_UNIT})`, 'Notes', 'Recorded By'],
+        MILK_LOGS.map((m) => {
+          const a = ANIMALS.find((x) => x.id === m.animalId);
+          return [m.date, m.session, a ? a.tagNumber : m.animalId, m.quantity, m.notes, m.recordedBy];
+        }));
+    } else if (type === 'health') {
+      csv = toCsv(['Date', 'Animal Tag', 'Issue', 'Symptoms', 'Treatment', 'Medicine', 'Veterinarian', 'Follow-up Date', 'Outcome', 'Notes'],
+        HEALTH_RECORDS.map((h) => {
+          const a = ANIMALS.find((x) => x.id === h.animalId);
+          return [h.date, a?.tagNumber || h.animalId, h.issue, h.symptoms, h.treatment, h.medicine, h.vet, h.followUpDate, h.outcome, h.notes];
+        }));
+    } else if (type === 'breeding') {
+      csv = toCsv(['Animal Tag', 'Service Date', 'Method', 'Sire', 'Outcome', 'Pregnancy Check Date', 'Expected Calving', 'Actual Calving', 'Calf Details', 'Notes'],
+        BREEDING_RECORDS.map((b) => {
+          const a = ANIMALS.find((x) => x.id === b.animalId);
+          return [a?.tagNumber || b.animalId, b.serviceDate, b.method, b.sire, b.outcome, b.pregnancyCheckDate, b.expectedCalvingDate, b.actualCalvingDate, b.calfDetails, b.notes];
+        }));
+    } else if (type === 'sales') {
+      csv = toCsv(['Sale Date', 'Customer', 'Item', 'Quantity', `Unit Price (${CURRENCY})`, `Total (${CURRENCY})`, `Paid (${CURRENCY})`, 'Payment Status'],
+        SALES_RECORDS.map((s) => {
+          const c = CUSTOMERS.find((x) => x.id === s.customerId);
+          return [s.saleDate, c?.fullName || s.customerId, s.item, s.quantity, s.unitPrice, s.total, s.paidAmount, s.paymentStatus];
+        }));
+    } else if (type === 'expenses') {
+      csv = toCsv(['Date', 'Category', 'Payee', `Amount (${CURRENCY})`, 'Notes'],
+        EXPENSE_RECORDS.map((e) => [e.date, e.category, e.payee, e.amount, e.notes]));
+    } else {
+      return sendJson(res, 400, { error: 'Invalid export type. Use animals, milk, health, breeding, sales, or expenses.' });
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="dairysphere-${type}.csv"`
+    });
+    return res.end(csv);
+  }
+
   // Livestock API
   if (pathname === '/api/livestock' && req.method === 'GET') {
     const user = requireRole(req, res, ['owner', 'manager', 'staff']);
@@ -1108,7 +1206,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Static file serving
-  const safePath = pathname === '/' ? '/app.html' : pathname;
+  const safePath = pathname === '/' ? '/index.html' : pathname;
   const filePath = path.join(ROOT, safePath);
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403);
