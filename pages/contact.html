@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[Farm Name] — Contact</title>
+  <title>[Farm Name] — Contact &amp; Order Inquiry</title>
   <link rel="stylesheet" href="../styles/site.css" />
 </head>
 <body>
   <div id="shared-header"></div>
   <main class="section">
     <div class="container">
-      <h1>Contact Us</h1>
-      <div class="grid">
+      <h1>Contact &amp; Order Inquiry</h1>
+      <div class="grid" style="margin-bottom:2rem;">
         <div class="card">
           <h3>Phone &amp; WhatsApp</h3>
           <p><strong>Phone:</strong> [Phone Number]</p>
@@ -27,9 +27,68 @@
           <p>[Full Farm Address]</p>
         </div>
       </div>
+
+      <form id="inquiry-form" class="card" novalidate>
+        <h2>Order Inquiry Form <span style="font-size:0.8rem;font-weight:600;color:#92400e;background:#fef3c7;padding:0.2rem 0.5rem;border-radius:999px;">Demo Form</span></h2>
+        <p style="color:#52606d;font-size:0.92rem;">
+          <strong>Note:</strong> This is a demo form and is not connected to a live backend. Submitting prepares your inquiry summary—it does not send it to the farm automatically.
+        </p>
+
+        <div class="form-grid">
+          <div><label for="inq-name">Customer Name *</label><input id="inq-name" name="name" type="text" required placeholder="Your full name" /></div>
+          <div><label for="inq-contact">Phone or Email *</label><input id="inq-contact" name="contact" type="text" required placeholder="Phone number or email" /></div>
+          <div><label for="inq-product">Product *</label>
+            <select id="inq-product" name="product" required>
+              <option value="">Select a product</option>
+              <option value="[Product 1 — Whole Cow Milk]">[Product 1 — Whole Cow Milk]</option>
+              <option value="[Product 2 — Buffalo Milk]">[Product 2 — Buffalo Milk]</option>
+              <option value="[Product 3 — Curd / Paneer / Ghee]">[Product 3 — Curd / Paneer / Ghee]</option>
+              <option value="General Inquiry">General Inquiry</option>
+            </select>
+          </div>
+          <div><label for="inq-qty">Quantity *</label><input id="inq-qty" name="quantity" type="text" required placeholder="e.g., 1 L daily" /></div>
+          <div><label for="inq-area">Delivery Area *</label><input id="inq-area" name="area" type="text" required placeholder="Neighborhood / pin code" /></div>
+        </div>
+        <div style="margin-top:0.85rem;">
+          <label for="inq-msg" style="display:block;font-weight:600;font-size:0.9rem;margin-bottom:0.25rem;">Message</label>
+          <textarea id="inq-msg" name="message" rows="3" style="width:100%;padding:0.55rem;border:1px solid #d9e2ec;border-radius:6px;font:inherit;" placeholder="Preferred delivery time or questions"></textarea>
+        </div>
+
+        <button type="submit" class="btn">Prepare Inquiry Summary</button>
+        <div id="inq-output" hidden style="margin-top:1rem;padding:0.85rem;border-radius:8px;white-space:pre-wrap;font-size:0.92rem;"></div>
+      </form>
     </div>
   </main>
   <div id="shared-footer"></div>
   <script src="../components/layout.js"></script>
+  <script>
+    document.getElementById('inquiry-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = fd.get('name').trim();
+      const contact = fd.get('contact').trim();
+      const product = fd.get('product').trim();
+      const quantity = fd.get('quantity').trim();
+      const area = fd.get('area').trim();
+      const message = fd.get('message').trim();
+      const out = document.getElementById('inq-output');
+      out.hidden = false;
+
+      if (!name || !contact || !product || !quantity || !area) {
+        out.style.background = '#fef2f2';
+        out.style.border = '1px solid #fecaca';
+        out.style.color = '#b91c1c';
+        out.textContent = 'Please fill in all required fields marked with *.';
+        return;
+      }
+
+      out.style.background = '#eef5f0';
+      out.style.border = '1px solid #b7d7c2';
+      out.style.color = '#1b4332';
+      out.textContent =
+        'Demo Inquiry Prepared (NOT sent to the farm — please copy and send via Phone, WhatsApp, or Email):\n\n' +
+        `Name: ${name}\nPhone/Email: ${contact}\nProduct: ${product}\nQuantity: ${quantity}\nDelivery Area: ${area}\nMessage: ${message || 'None'}`;
+    });
+  </script>
 </body>
 </html>
